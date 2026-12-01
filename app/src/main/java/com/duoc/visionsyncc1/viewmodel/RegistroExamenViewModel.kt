@@ -44,9 +44,6 @@ class RegistroExamenViewModel(
     private val repository: ExamenRepository
 ) : ViewModel() {
 
-    // Constructor para testing - usa un repositorio fake si no se proporciona
-    constructor() : this(FakeExamenRepository())
-
     private val _form = MutableStateFlow(FormularioState())
     val form: StateFlow<FormularioState> = _form.asStateFlow()
 
@@ -187,24 +184,4 @@ class RegistroExamenViewModel(
         _form.value = FormularioState()
         _guardado.value = GuardadoState.Inactivo
     }
-}
-
-/**
- * Repositorio fake para testing - no requiere Room ni DAO
- */
-class FakeExamenRepository : ExamenRepository(FakeExamenDao()) {
-    override suspend fun guardar(examen: ExamenEntity) {
-        // No-op para testing
-    }
-}
-
-/**
- * DAO fake para testing
- */
-class FakeExamenDao : com.duoc.visionsyncc1.data.ExamenDao {
-    override suspend fun insertar(examen: ExamenEntity) { }
-    override fun observarTodos(): kotlinx.coroutines.flow.Flow<List<ExamenEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
-    override fun observarAutorizados(): kotlinx.coroutines.flow.Flow<List<ExamenEntity>> = kotlinx.coroutines.flow.flowOf(emptyList())
-    override suspend fun obtenerPorId(id: Int) = null
-    override suspend fun actualizar(id: Int, texto: String, estado: String) { }
 }

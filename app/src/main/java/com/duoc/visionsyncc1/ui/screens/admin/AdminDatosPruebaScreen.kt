@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
@@ -14,21 +13,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.duoc.visionsyncc1.model.ExamenEntity
-import com.duoc.visionsyncc1.model.UserEntity
-import com.duoc.visionsyncc1.repository.ExamenRepository
-import com.duoc.visionsyncc1.repository.UserRepository
 import com.duoc.visionsyncc1.viewmodel.AdminViewModel
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,31 +34,6 @@ fun AdminDatosPruebaScreen(
     var generando by mutableStateOf(false)
     var mensaje by mutableStateOf<String?>(null)
     var tipoError by mutableStateOf(false)
-
-    val examRepository = viewModel::class.java.getDeclaredField("examenRepository").let { f ->
-        f.isAccessible = true
-        f.get(viewModel) as ExamenRepository
-    }
-    val userRepository = viewModel::class.java.getDeclaredField("userRepository").let { f ->
-        f.isAccessible = true
-        f.get(viewModel) as UserRepository
-    }
-
-    val tiposExamen = listOf(
-        "Campimetría", "OCT", "Retinografía", "Topografía Corneal",
-        "Biometría", "Paquimetría", "Aberrometría", "Tomografía de Coherencia Óptica"
-    )
-    val estados = listOf("Pendiente", "Revisado", "Autorizado")
-    val sucursales = listOf("Sucursal Centro", "Sucursal Norte", "Sucursal Sur", "Sucursal Oriente")
-    val profesionales = listOf("Dr. José Duarte", "Dra. María García", "Téc. Pedro Pérez", "Dr. Carlos Ruiz")
-    val ruts = listOf(
-        "12345678-9", "98765432-1", "11223344-5", "55667788-0",
-        "99887766-4", "44332211-7", "66778899-3", "33445566-8"
-    )
-    val nombres = listOf(
-        "Juan Pérez", "María González", "Carlos Rodríguez", "Ana Martínez",
-        "Luis Sánchez", "Laura Fernández", "Jorge López", "Patricia Torres"
-    )
 
     Scaffold(
         topBar = {
@@ -138,11 +107,12 @@ fun AdminDatosPruebaScreen(
                         label = { Text("Cantidad de exámenes a generar") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        keyboardOptions = androidx.compose.ui.text.input.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
-                        ),
-                        visualTransformation = androidx.compose.ui.text.input.VisualTransformation { text ->
-                            androidx.compose.ui.text.AnnotatedString(text.text.filter { it.isDigit() })
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        visualTransformation = VisualTransformation { text ->
+                            androidx.compose.ui.text.input.TransformedText(
+                                AnnotatedString(text.text.filter { it.isDigit() }),
+                                androidx.compose.ui.text.input.OffsetMapping.Identity
+                            )
                         }
                     )
                     Row(
@@ -150,7 +120,14 @@ fun AdminDatosPruebaScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Button(
-                            onClick = { generarDatosPrueba(cantidad.toIntOrNull() ?: 20) },
+                            onClick = {
+                                generando = true
+                                viewModel.generarDatosPrueba(cantidad.toIntOrNull() ?: 20) { msg, error ->
+                                    generando = false
+                                    mensaje = msg
+                                    tipoError = error
+                                }
+                            },
                             enabled = !generando
                         ) {
                             if (generando) {
@@ -168,7 +145,12 @@ fun AdminDatosPruebaScreen(
                             }
                         }
                         OutlinedButton(
-                            onClick = { limpiarDatosPrueba() },
+                            onClick = {
+                                viewModel.limpiarDatosPrueba { msg, error ->
+                                    mensaje = msg
+                                    tipoError = error
+                                }
+                            },
                             enabled = !generando,
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = MaterialTheme.colorScheme.error
@@ -205,94 +187,6 @@ fun AdminDatosPruebaScreen(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-private fun generarDatosPrueba(
-    cantidad: Int = 20,
-    examRepository: ExamenRepository,
-    userRepository: UserRepository
-) {
-    val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)
-    scope.launch {
-        try {
-            // Obtener usuarios existentes
-            val usuarios = userRepository.obtenerTodos()
-            if (usuarios.isEmpty()) {
-                throw IllegalStateException("No hay usuarios en el sistema. Crea usuarios primero.")
-            }
-
-            val random = Random()
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-            val sdfFull = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-
-            repeat(cantidad) {
-                val usuario = usuarios.random()
-                val tipoExamen = tiposExamen.random()
-                val estado = estados.random()
-                val sucursal = sucursales.random()
-                val profesional = profesionales.random()
-                val rut = ruts.random()
-                val nombre = nombres.random()
-                val fecha = Date(System.currentTimeMillis() - random.nextLong(30L * 24 * 60 * 60 * 1000)) // últimos 30 días
-
-                val examen = ExamenEntity(
-                    pacienteNombre = nombre,
-                    pacienteRut = rut,
-                    tipoExamen = tipoExamen,
-                    fecha = sdfFull.format(fecha),
-                    archivoUri = null,
-                    observaciones = "Examen de prueba generado automáticamente",
-                    estado = estado,
-                    ojoEvaluado = listOf("OD", "OI", "AMBOS").random(),
-                    sucursal = sucursal,
-                    profesional = profesional,
-                    fechaRealizacion = sdf.format(fecha),
-                    fechaValidacion = if (estado != "Pendiente") sdf.format(fecha) else "",
-                    estadoExtendido = when (estado) {
-                        "Pendiente" -> "PENDIENTE_VALIDACION"
-                        "Revisado" -> "VALIDADO"
-                        "Autorizado" -> "ENTREGADO"
-                        else -> ""
-                    },
-                    comentarioValidacion = if (estado != "Pendiente") "Validado correctamente" else "",
-                    comentarioEntrega = if (estado == "Autorizado") "Entregado al paciente" else ""
-                )
-
-                examRepository.guardar(examen)
-            }
-
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                mensaje = "Se generaron $cantidad exámenes de prueba exitosamente"
-                tipoError = false
-            }
-        } catch (e: Exception) {
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                mensaje = "Error: ${e.message}"
-                tipoError = true
-            }
-        }
-    }
-}
-
-private fun limpiarDatosPrueba(
-    examRepository: ExamenRepository
-) {
-    val scope = kotlinx.coroutines.CoroutineScope(Dispatchers.IO)
-    scope.launch {
-        try {
-            val examenes = examRepository.obtenerTodos().first()
-            examenes.forEach { examenRepository.eliminar(examen) }
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                mensaje = "Todos los datos de prueba han sido eliminados"
-                tipoError = false
-            }
-        } catch (e: Exception) {
-            kotlinx.coroutines.withContext(Dispatchers.Main) {
-                mensaje = "Error al limpiar: ${e.message}"
-                tipoError = true
             }
         }
     }

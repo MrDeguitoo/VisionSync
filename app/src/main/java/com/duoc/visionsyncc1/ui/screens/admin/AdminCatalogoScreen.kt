@@ -27,8 +27,8 @@ fun AdminCatalogoScreen(
     onVolver: () -> Unit,
     viewModel: AdminViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    val sucursales by viewModel.sucursales.collectAsState()
-    val profesionales by viewModel.profesionales.collectAsState()
+    val sucursales by viewModel.sucursales.collectAsState(initial = emptyList())
+    val profesionales by viewModel.profesionales.collectAsState(initial = emptyList())
 
     var showSucursalDialog by mutableStateOf(false)
     var sucursalInput by mutableStateOf("")

@@ -26,7 +26,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import com.duoc.visionsyncc1.viewmodel.GuardadoState
 import com.duoc.visionsyncc1.viewmodel.RegistroExamenViewModel
-import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,7 +137,7 @@ fun RegistroExamenScreen(
             )
 
             // Selector Tipo de Examen (Material 3 Exposed Dropdown)
-            var expandedTipo by remember { mutableStateOf(false) }
+            var expanded by remember { mutableStateOf(false) }
             val tiposExamen = listOf(
                 "Campimetría Computarizada",
                 "Topografía Corneal",
@@ -148,15 +147,15 @@ fun RegistroExamenScreen(
             )
 
             ExposedDropdownMenuBox(
-                expanded = expandedTipo,
-                onExpandedChange = { expandedTipo = it }
+                expanded = expanded,
+                onExpandedChange = { expanded = it }
             ) {
                 OutlinedTextField(
                     value = formState.tipoExamen,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Tipo de Examen *") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTipo) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     isError = formState.tipoError != null,
                     supportingText = { formState.tipoError?.let { Text(it) } },
                     modifier = Modifier
@@ -165,40 +164,41 @@ fun RegistroExamenScreen(
                         .semantics { formState.tipoError?.let { error(it) } }
                 )
                 ExposedDropdownMenu(
-                    expanded = expandedTipo,
-                    onDismissRequest = { expandedTipo = false }
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
                 ) {
                     tiposExamen.forEach { tipo ->
                         DropdownMenuItem(
                             text = { Text(tipo) },
                             onClick = {
                                 viewModel.onTipoChange(tipo)
-                                expandedTipo = false
+                                expanded = false
                             }
                         )
                     }
                 }
             }
 
-            // Selector Ojo Evaluado (Material 3 Exposed Dropdown)
+            // Selector Ojo (Material 3 Exposed Dropdown)
             var expandedOjo by remember { mutableStateOf(false) }
-            val opcionesOjo = listOf("Izquierdo", "Derecho", "Ambos")
+            val opcionesOjo = listOf("Derecho", "Izquierdo", "Ambos")
 
             ExposedDropdownMenuBox(
                 expanded = expandedOjo,
                 onExpandedChange = { expandedOjo = it }
             ) {
                 OutlinedTextField(
-                    value = formState.ojoEvaluado,
+                    value = formState.ojo,
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Ojo Evaluado *") },
+                    label = { Text("Ojo *") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedOjo) },
                     isError = formState.ojoError != null,
                     supportingText = { formState.ojoError?.let { Text(it) } },
                     modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
+                        .semantics { formState.ojoError?.let { error(it) } }
                 )
                 ExposedDropdownMenu(
                     expanded = expandedOjo,
@@ -216,15 +216,44 @@ fun RegistroExamenScreen(
                 }
             }
 
+            // Campo Profesional
+            OutlinedTextField(
+                value = formState.profesional,
+                onValueChange = { viewModel.onProfesionalChange(it) },
+                label = { Text("Profesional Responsable *") },
+                placeholder = { Text("Ej. Dr. María González") },
+                isError = formState.profesionalError != null,
+                supportingText = { formState.profesionalError?.let { Text(it) } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { formState.profesionalError?.let { error(it) } }
+            )
+
             // Campo Sucursal
             OutlinedTextField(
                 value = formState.sucursal,
                 onValueChange = { viewModel.onSucursalChange(it) },
                 label = { Text("Sucursal *") },
-                placeholder = { Text("Ej. Sede Central") },
+                placeholder = { Text("Ej. Clínica Central") },
                 isError = formState.sucursalError != null,
                 supportingText = { formState.sucursalError?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { formState.sucursalError?.let { error(it) } }
+            )
+
+            // Campo Fecha y Hora
+            OutlinedTextField(
+                value = formState.fecha,
+                onValueChange = { viewModel.onFechaChange(it) },
+                label = { Text("Fecha y Hora *") },
+                placeholder = { Text("YYYY-MM-DD HH:MM") },
+                isError = formState.fechaError != null,
+                supportingText = { formState.fechaError?.let { Text(it) } },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { formState.fechaError?.let { error(it) } }
             )
 
             // Tarjeta de Selector de Archivo Nativo (SAF)
@@ -274,10 +303,8 @@ fun RegistroExamenScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Botón de Envío / Guardado
-            // Los campos profesionalId y profesionalNombre se obtienen del usuario logueado
-            // Por ahora se pasan valores por defecto (0 y "") - se conectarán cuando se integre autenticación
             Button(
-                onClick = { viewModel.guardar(profesionalId = 0, profesionalNombre = "") },
+                onClick = { viewModel.guardar() },
                 enabled = guardadoState !is GuardadoState.Guardando,
                 modifier = Modifier
                     .fillMaxWidth()

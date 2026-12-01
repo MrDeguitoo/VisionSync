@@ -26,9 +26,9 @@ import com.duoc.visionsyncc1.viewmodel.PacienteViewModel
 fun DashPacienteScreen(
     onVerResumen: (Int) -> Unit,
     onCerrarSesion: () -> Unit,
-    viewModel: PacienteViewModel = viewmodel(factory = AppViewModelProvider.Factory)
+    viewModel: PacienteViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    val listaAutorizados by viewModel.examenesEntregados.collectAsState()
+    val listaAutorizados by viewModel.examenesAutorizados.collectAsState()
 
     Scaffold(
         topBar = {
@@ -66,11 +66,7 @@ fun DashPacienteScreen(
                     items(listaAutorizados, key = { it.id }) { examen ->
                         ExamenAutorizadoCard(
                             examen = examen,
-                            onClick = {
-                                // Log de auditoría VISUALIZAR antes de navegar
-                                // El ViewModel de ResumenExamen ya registra la auditoría al cargar
-                                onVerResumen(examen.id)
-                            }
+                            onClick = { onVerResumen(examen.id) }
                         )
                     }
                 }

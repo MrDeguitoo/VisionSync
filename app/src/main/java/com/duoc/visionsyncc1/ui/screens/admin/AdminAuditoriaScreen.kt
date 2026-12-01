@@ -1,12 +1,15 @@
 package com.duoc.visionsyncc1.ui.screens.admin
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
@@ -30,7 +33,7 @@ fun AdminAuditoriaScreen(
     onVolver: () -> Unit,
     viewModel: AdminViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    val auditoria by viewModel.auditoria.collectAsState()
+    val auditoria by viewModel.auditoria.collectAsState(initial = emptyList())
 
     Scaffold(
         topBar = {
@@ -73,15 +76,17 @@ fun AdminAuditoriaScreen(
 
 @Composable
 private fun AuditoriaCard(consulta: ConsultaEntity) {
-    val (icon, color) = when (consulta.accion) {
+    val iconColor: Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> = when (consulta.accion) {
         ConsultaEntity.ACCION_CREADO -> Icons.Default.Add to MaterialTheme.colorScheme.primary
         ConsultaEntity.ACCION_VALIDADO -> Icons.Default.CheckCircle to MaterialTheme.colorScheme.tertiary
         ConsultaEntity.ACCION_ENTREGADO -> Icons.Default.Visibility to MaterialTheme.colorScheme.secondary
-        ConsultaEntity.ACCION_OBSERVADO -> Icons.Default.Info to MaterialTheme.colorScheme.warning
+        ConsultaEntity.ACCION_OBSERVADO -> Icons.Default.Info to MaterialTheme.colorScheme.tertiary
         ConsultaEntity.ACCION_ACTUALIZADO -> Icons.Default.Edit to MaterialTheme.colorScheme.primary
         ConsultaEntity.ACCION_ELIMINADO -> Icons.Default.Delete to MaterialTheme.colorScheme.error
         else -> Icons.Default.Assignment to MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val icon = iconColor.first
+    val color = iconColor.second
 
     Card(
         modifier = Modifier.fillMaxWidth(),

@@ -9,7 +9,7 @@ import com.duoc.visionsyncc1.model.ExamenEntity
 import com.duoc.visionsyncc1.model.PacienteEntity
 import com.duoc.visionsyncc1.model.UserEntity
 
-@Database(entities = [ExamenEntity::class, PacienteEntity::class, UserEntity::class, ConsultaEntity::class], version = 4, exportSchema = false)
+@Database(entities = [ExamenEntity::class, PacienteEntity::class, UserEntity::class, ConsultaEntity::class], version = 5, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun examenDao(): ExamenDao
     abstract fun pacienteDao(): PacienteDao

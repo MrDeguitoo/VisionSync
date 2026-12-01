@@ -1,6 +1,8 @@
 package com.duoc.visionsyncc1.ui.screens.admin
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Dashboard
@@ -11,11 +13,13 @@ import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.duoc.visionsyncc1.viewmodel.AdminDashboardStats
 import com.duoc.visionsyncc1.viewmodel.AdminViewModel
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 
@@ -29,8 +33,8 @@ fun AdminDashboardScreen(
     onCerrarSesion: () -> Unit,
     viewModel: AdminViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    val stats by viewModel.stats.collectAsState()
-    val cargando by viewModel.cargando.collectAsState()
+    val stats by viewModel.stats.collectAsState(initial = AdminDashboardStats())
+    val cargando by viewModel.cargando.collectAsState(initial = false)
 
     Scaffold(
         topBar = {
@@ -120,6 +124,7 @@ private fun StatsGrid(stats: com.duoc.visionsyncc1.viewmodel.AdminDashboardStats
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Row 1: Total Exámenes, Pendientes, Revisados
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -134,7 +139,7 @@ private fun StatsGrid(stats: com.duoc.visionsyncc1.viewmodel.AdminDashboardStats
                 title = "Pendientes",
                 value = stats.pendientes.toString(),
                 icon = Icons.Default.ReportProblem,
-                color = MaterialTheme.colorScheme.warning
+                color = MaterialTheme.colorScheme.tertiary
             )
             StatCard(
                 title = "Revisados",
@@ -143,6 +148,7 @@ private fun StatsGrid(stats: com.duoc.visionsyncc1.viewmodel.AdminDashboardStats
                 color = MaterialTheme.colorScheme.secondary
             )
         }
+        // Row 2: Autorizados, Observados, Usuarios
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -166,15 +172,51 @@ private fun StatsGrid(stats: com.duoc.visionsyncc1.viewmodel.AdminDashboardStats
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        // Row 3: Auditoría (single card, full width)
+        StatCardFullWidth(
+            title = "Auditoría",
+            value = stats.totalConsultas.toString(),
+            icon = Icons.Default.Science,
+            color = MaterialTheme.colorScheme.secondary
+        )
+    }
+}
+
+@Composable
+private fun StatCardFullWidth(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(120.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = color.copy(alpha = 0.1f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StatCard(
-                title = "Auditoría",
-                value = stats.totalConsultas.toString(),
-                icon = Icons.Default.Science,
-                color = MaterialTheme.colorScheme.secondary
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = color,
+                modifier = Modifier.size(32.dp)
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = color
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -190,7 +232,6 @@ private fun StatCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .weight(1f)
             .height(120.dp),
         colors = CardDefaults.cardColors(
             containerColor = color.copy(alpha = 0.1f)
@@ -279,8 +320,7 @@ private fun ActionCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .weight(1f)
-            .fillMaxHeight(),
+            .height(160.dp),
         onClick = onClick
     ) {
         Column(

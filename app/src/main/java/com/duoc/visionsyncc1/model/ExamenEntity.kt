@@ -26,6 +26,10 @@ data class ExamenEntity(
     val comentarioValidacion: String = "", // Comentario del médico al validar
     val comentarioEntrega: String = "",    // Comentario al entregar al paciente
 
+    // Campos de informe (JSON serializado)
+    val tipoInforme: String = "",         // Tipo de informe: "Agudeza visual", "Tonometría", etc.
+    val datosInforme: String = "",        // JSON con los datos del informe según su tipo
+
     // Campos de sincronización offline-first
     val remoteId: Long? = null,           // ID en el servidor (null = no sincronizado)
     val syncState: String = "PENDIENTE",  // SINCRONIZADO | PENDIENTE | ERROR
@@ -43,4 +47,12 @@ data class ExamenEntity(
     /** True si está sincronizado con el servidor */
     val isSynced: Boolean
         get() = syncState == "SINCRONIZADO"
+
+    /**
+     * Convierte los campos tipoInforme y datosInforme a la clase Informe correspondiente.
+     * Usa polimorfismo para devolver la subclase correcta.
+     */
+    fun aInforme(): Informe? = if (tipoInforme.isNotBlank() && datosInforme.isNotBlank()) {
+        Informe.parsear(tipoInforme, datosInforme)
+    } else null
 }

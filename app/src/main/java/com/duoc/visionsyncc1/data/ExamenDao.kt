@@ -16,6 +16,9 @@ interface ExamenDao {
     @Query("SELECT * FROM examenes ORDER BY id DESC")
     fun observarTodos(): Flow<List<ExamenEntity>>
 
+    @Query("SELECT * FROM examenes ORDER BY id DESC")
+    suspend fun obtenerTodos(): List<ExamenEntity>
+
     @Query("SELECT * FROM examenes WHERE estado = 'Autorizado' ORDER BY id DESC")
     fun observarAutorizados(): Flow<List<ExamenEntity>>
 
@@ -53,17 +56,19 @@ interface ExamenDao {
     @Query("DELETE FROM examenes WHERE id = :id")
     suspend fun eliminar(id: Int)
 
-    // Upsert para sincronización desde servidor (incluye campos extendidos)
+    // Upsert para sincronización desde servidor (incluye campos extendidos e informe)
     @Query("""
         INSERT OR REPLACE INTO examenes
         (id, pacienteNombre, pacienteRut, tipoExamen, fecha, archivoUri, observaciones, estado,
          ojoEvaluado, sucursal, profesional, fechaRealizacion, fechaValidacion, estadoExtendido,
          comentarioValidacion, comentarioEntrega,
+         tipoInforme, datosInforme,
          remoteId, syncState, documentoLocalPath, actualizadoEn)
         VALUES
         (:id, :pacienteNombre, :pacienteRut, :tipoExamen, :fecha, :archivoUri, :observaciones, :estado,
          :ojoEvaluado, :sucursal, :profesional, :fechaRealizacion, :fechaValidacion, :estadoExtendido,
          :comentarioValidacion, :comentarioEntrega,
+         :tipoInforme, :datosInforme,
          :remoteId, :syncState, :documentoLocalPath, :actualizadoEn)
     """)
     suspend fun upsert(
@@ -83,6 +88,8 @@ interface ExamenDao {
         estadoExtendido: String,
         comentarioValidacion: String,
         comentarioEntrega: String,
+        tipoInforme: String,
+        datosInforme: String,
         remoteId: Long?,
         syncState: String,
         documentoLocalPath: String?,

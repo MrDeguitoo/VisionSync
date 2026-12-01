@@ -2,10 +2,8 @@ package com.duoc.visionsyncc1.viewmodel
 
 import com.duoc.visionsyncc1.model.ExamenEntity
 import com.duoc.visionsyncc1.repository.ExamenRepository
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
@@ -61,11 +59,15 @@ class RegistroExamenViewModelTest {
         // Dado: un repositorio que acepta guardar y un formulario completo
         val repo = mockk<ExamenRepository>()
         val capturado = slot<ExamenEntity>()
-        coEvery { repo.guardar(capture(capturado)) } just Runs
+        coEvery { repo.guardar(capture(capturado)) } returns Result.success(1L)
         val vm = RegistroExamenViewModel(repo)
         vm.onNombreChange("  Ana Pérez  ")
         vm.onRutChange("12345678-5")
         vm.onTipoChange("Campimetría")
+        vm.onOjoChange("OD")
+        vm.onProfesionalChange("Dr. García")
+        vm.onSucursalChange("Sucursal Centro")
+        vm.onFechaChange("01/01/2024 10:00")
         vm.onArchivoSeleccionado("content://archivo/examen.pdf")
 
         // Cuando: se guarda y se deja correr la corrutina

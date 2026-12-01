@@ -14,6 +14,10 @@ interface ExamenRemoteDataSource {
     suspend fun eliminar(id: Long): Result<Unit>
     suspend fun subirDocumento(examenId: Long, archivo: okhttp3.MultipartBody.Part): Result<DocumentoDto>
     suspend fun descargarDocumento(documentoId: Long): Result<okhttp3.ResponseBody>
+
+    // Nuevos métodos para historial y tipos de informe
+    suspend fun historial(pacienteId: Long?, desde: String?, hasta: String?): Result<List<ExamenDto>>
+    suspend fun tiposInforme(): Result<List<TipoInformeDto>>
 }
 
 interface PacienteRemoteDataSource {

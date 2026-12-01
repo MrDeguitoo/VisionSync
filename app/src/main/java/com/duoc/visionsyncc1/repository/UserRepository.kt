@@ -17,7 +17,7 @@ class UserRepository(private val dao: UserDao) {
 
     suspend fun obtenerTodos(): List<UserEntity> = dao.obtenerTodos()
 
-    suspend fun actualizar(user: UserEntity) = dao.actualizar(user)
+    suspend fun actualizar(user: UserEntity) = dao.actualizar(user.id, user.email, user.passwordHash, user.nombre, user.rol)
 
     suspend fun eliminar(id: Int) = dao.eliminar(id)
 

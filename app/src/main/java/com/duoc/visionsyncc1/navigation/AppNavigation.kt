@@ -12,7 +12,11 @@ import com.duoc.visionsyncc1.model.UserEntity
 import com.duoc.visionsyncc1.ui.components.VisorImagen
 import com.duoc.visionsyncc1.ui.components.VisorPdf
 import com.duoc.visionsyncc1.ui.screens.*
-import com.duoc.visionsyncc1.ui.screens.admin.*
+import com.duoc.visionsyncc1.ui.screens.admin.AdminDashboardScreen
+import com.duoc.visionsyncc1.ui.screens.admin.AdminUsuariosScreen
+import com.duoc.visionsyncc1.ui.screens.admin.AdminCatalogoScreen
+import com.duoc.visionsyncc1.ui.screens.admin.AdminDatosPruebaScreen
+import com.duoc.visionsyncc1.ui.screens.admin.AdminAuditoriaScreen
 
 @Composable
 fun AppNavigation(

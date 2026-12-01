@@ -34,6 +34,14 @@ class ExamenRemoteDataSourceImpl(
     override suspend fun descargarDocumento(documentoId: Long): Result<ResponseBody> = runCatching {
         api.descargarDocumento(documentoId)
     }
+
+    override suspend fun historial(pacienteId: Long?, desde: String?, hasta: String?): Result<List<ExamenDto>> = runCatching {
+        api.historial(pacienteId, desde, hasta)
+    }
+
+    override suspend fun tiposInforme(): Result<List<TipoInformeDto>> = runCatching {
+        api.tiposInforme()
+    }
 }
 
 class PacienteRemoteDataSourceImpl(

@@ -1,11 +1,14 @@
 package com.duoc.visionsyncc1.repository
 
 import com.duoc.visionsyncc1.data.ExamenDao
+import com.duoc.visionsyncc1.exception.AppException
+import com.duoc.visionsyncc1.exception.aAppException
 import com.duoc.visionsyncc1.model.ExamenEntity
 import com.duoc.visionsyncc1.network.ExamenRemoteDataSource
 import com.duoc.visionsyncc1.network.SyncState
 import com.duoc.visionsyncc1.network.SyncStateManager
 import com.duoc.visionsyncc1.network.toDto
+import com.duoc.visionsyncc1.util.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +24,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-<<<<<<< HEAD
 /**
  * Repositorio Offline-First para exámenes.
  *
@@ -39,6 +41,7 @@ class ExamenRepository(
     private val dao: ExamenDao,
     private val remote: ExamenRemoteDataSource,
     private val syncStateManager: SyncStateManager,
+    private val notificationHelper: NotificationHelper,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO)
 ) {
 
@@ -59,6 +62,8 @@ class ExamenRepository(
 
     suspend fun obtenerPorId(id: Int): ExamenEntity? = dao.obtenerPorId(id)
 
+    suspend fun obtenerTodos(): List<ExamenEntity> = dao.obtenerTodos()
+
     suspend fun refrescar(): Result<Unit> = runCatching {
         val result = remote.listar()
         result.onSuccess { lista ->
@@ -74,6 +79,16 @@ class ExamenRepository(
                     archivoUri = dto.archivoUri,
                     observaciones = dto.observaciones,
                     estado = dto.estado,
+                    ojoEvaluado = "",
+                    sucursal = "",
+                    profesional = "",
+                    fechaRealizacion = "",
+                    fechaValidacion = "",
+                    estadoExtendido = "",
+                    comentarioValidacion = "",
+                    comentarioEntrega = "",
+                    tipoInforme = dto.tipoInforme ?: "",
+                    datosInforme = dto.datosInforme ?: "",
                     remoteId = dto.id,
                     syncState = "SINCRONIZADO",
                     documentoLocalPath = null,
@@ -81,9 +96,15 @@ class ExamenRepository(
                 )
             }
             syncStateManager.setPendingCount(0)
+            // Notificar sincronización completada si hubo elementos
+            if (lista.isNotEmpty()) {
+                notificationHelper.notificarSincronizacionCompleta(lista.size)
+            }
         }.onFailure { e ->
-            syncStateManager.setError("Error al refrescar: ${e.message}")
-            throw e
+            val appEx = e.aAppException()
+            syncStateManager.setError(appEx.message ?: "Error desconocido")
+            notificationHelper.notificarErrorSincronizacion(0, appEx.message ?: "Error de red")
+            throw appEx
         }
     }
 
@@ -91,26 +112,23 @@ class ExamenRepository(
         // 1. Guardar localmente con PENDIENTE
         val localId = dao.insertar(examen.copy(syncState = "PENDIENTE"))
         syncStateManager.setPendingCount(dao.contarPendientes())
+        notificationHelper.notificarPendientesSincronizacion(dao.contarPendientes())
 
         // 2. Intentar enviar al servidor
         scope.launch {
-            try {
-                val dto = examen.toDto()
-                val result = remote.crear(dto)
-                result.onSuccess { response ->
-                    // Éxito: marcar como sincronizado con remoteId
-                    dao.marcarSincronizado(localId, response.id, response.actualizadoEn)
-                    syncStateManager.setPendingCount(dao.contarPendientes())
-                }.onFailure { e ->
-                    // Fallo: marcar ERROR
-                    dao.marcarError(localId)
-                    syncStateManager.setPendingCount(dao.contarPendientes())
-                    syncStateManager.setError("Error al sincronizar: ${e.message}")
-                }
-            } catch (e: Exception) {
+            val dto = examen.toDto()
+            val result = remote.crear(dto)
+            result.onSuccess { response ->
+                // Éxito: marcar como sincronizado con remoteId
+                dao.marcarSincronizado(localId, response.id, response.actualizadoEn)
+                syncStateManager.setPendingCount(dao.contarPendientes())
+            }.onFailure { e ->
+                // Fallo: marcar ERROR con excepción específica
+                val appEx = e.aAppException()
                 dao.marcarError(localId)
                 syncStateManager.setPendingCount(dao.contarPendientes())
-                syncStateManager.setError("Error de red: ${e.message}")
+                syncStateManager.setError(appEx.message ?: "Error desconocido")
+                notificationHelper.notificarErrorSincronizacion(1, appEx.message ?: "Error al crear examen")
             }
         }
 
@@ -127,21 +145,19 @@ class ExamenRepository(
         )
         dao.insertar(examenConTimestamp)
         syncStateManager.setPendingCount(dao.contarPendientes())
+        notificationHelper.notificarPendientesSincronizacion(dao.contarPendientes())
 
         scope.launch {
-            try {
-                val result = remote.actualizar(examen.remoteId!!, examen.toDto())
-                result.onSuccess { response ->
-                    dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
-                    syncStateManager.setPendingCount(dao.contarPendientes())
-                }.onFailure { e ->
-                    dao.marcarError(examen.id.toLong())
-                    syncStateManager.setPendingCount(dao.contarPendientes())
-                    syncStateManager.setError("Error al actualizar: ${e.message}")
-                }
-            } catch (e: Exception) {
+            val result = remote.actualizar(examen.remoteId!!, examen.toDto())
+            result.onSuccess { response ->
+                dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
+                syncStateManager.setPendingCount(dao.contarPendientes())
+            }.onFailure { e ->
+                val appEx = e.aAppException()
                 dao.marcarError(examen.id.toLong())
                 syncStateManager.setPendingCount(dao.contarPendientes())
+                syncStateManager.setError(appEx.message ?: "Error desconocido")
+                notificationHelper.notificarErrorSincronizacion(1, appEx.message ?: "Error al actualizar examen")
             }
         }
     }
@@ -150,17 +166,13 @@ class ExamenRepository(
         if (examen.remoteId != null) {
             // Si tiene remoteId, intentar borrar en servidor
             scope.launch {
-                try {
-                    val result = remote.eliminar(examen.remoteId!!)
-                    result.onSuccess {
-                        dao.eliminar(examen.id)
-                        syncStateManager.setPendingCount(dao.contarPendientes())
-                    }.onFailure { e ->
-                        // Si falla, marcar como pendiente de eliminación (lógica simplificada)
-                        syncStateManager.setError("Error al eliminar: ${e.message}")
-                    }
-                } catch (e: Exception) {
-                    syncStateManager.setError("Error de red al eliminar: ${e.message}")
+                val result = remote.eliminar(examen.remoteId!!)
+                result.onSuccess {
+                    dao.eliminar(examen.id)
+                    syncStateManager.setPendingCount(dao.contarPendientes())
+                }.onFailure { e ->
+                    val appEx = e.aAppException()
+                    syncStateManager.setError(appEx.message ?: "Error desconocido")
                 }
             }
         } else {
@@ -175,34 +187,40 @@ class ExamenRepository(
      */
     suspend fun sincronizarPendientes() {
         val pendientes = dao.obtenerPendientesLista()
+        var sincronizados = 0
+        var errores = 0
         for (examen in pendientes) {
             if (examen.remoteId == null) {
                 // Es nuevo - crear
-                try {
-                    val result = remote.crear(examen.toDto())
-                    result.onSuccess { response ->
-                        dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
-                    }.onFailure { e ->
-                        dao.marcarError(examen.id.toLong())
-                    }
-                } catch (e: Exception) {
+                val result = remote.crear(examen.toDto())
+                result.onSuccess { response ->
+                    dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
+                    sincronizados++
+                }.onFailure { e ->
                     dao.marcarError(examen.id.toLong())
+                    errores++
                 }
             } else {
                 // Existe en servidor - actualizar (resolver conflicto por actualizadoEn)
-                try {
-                    val result = remote.actualizar(examen.remoteId!!, examen.toDto())
-                    result.onSuccess { response ->
-                        dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
-                    }.onFailure { e ->
-                        dao.marcarError(examen.id.toLong())
-                    }
-                } catch (e: Exception) {
+                val result = remote.actualizar(examen.remoteId!!, examen.toDto())
+                result.onSuccess { response ->
+                    dao.marcarSincronizado(examen.id.toLong(), response.id, response.actualizadoEn)
+                    sincronizados++
+                }.onFailure { e ->
                     dao.marcarError(examen.id.toLong())
+                    errores++
                 }
             }
         }
         syncStateManager.setPendingCount(dao.contarPendientes())
+
+        // Notificar resultados
+        if (sincronizados > 0) {
+            notificationHelper.notificarSincronizacionCompleta(sincronizados)
+        }
+        if (errores > 0) {
+            notificationHelper.notificarErrorSincronizacion(errores, "Algunos exámenes no pudieron sincronizarse")
+        }
     }
 
     /**
@@ -217,16 +235,14 @@ class ExamenRepository(
         // Intentar descargar del servidor (necesita documentoId - asumimos que es el remoteId del examen)
         examen.remoteId?.let { documentoId ->
             scope.launch {
-                try {
-                    val result = remote.descargarDocumento(documentoId)
-                    result.onSuccess { responseBody ->
-                        val file = downloadToFile(responseBody, context, examen.tipoExamen)
-                        dao.actualizarDocumentoLocalPath(examen.id.toLong(), file.absolutePath)
-                    }.onFailure { e ->
-                        // Error manejado silenciosamente, el archivo local seguirá siendo null
-                    }
-                } catch (e: Exception) {
-                    // Error de red
+                val result = remote.descargarDocumento(documentoId)
+                result.onSuccess { responseBody ->
+                    val file = downloadToFile(responseBody, context, examen.tipoExamen)
+                    dao.actualizarDocumentoLocalPath(examen.id.toLong(), file.absolutePath)
+                }.onFailure { e ->
+                    val appEx = e.aAppException()
+                    // Error manejado, el archivo local seguirá siendo null
+                    syncStateManager.setError(appEx.message ?: "Error desconocido")
                 }
             }
         }
@@ -247,9 +263,9 @@ class ExamenRepository(
 
     suspend fun contarObservados(): Int = dao.contarObservados()
 
-    fun obtenerSucursales(): Flow<List<String>> = dao.obtenerSucursales().distinctUntilChanged()
+    suspend fun obtenerSucursales(): List<String> = dao.obtenerSucursales()
 
-    fun obtenerProfesionales(): Flow<List<String>> = dao.obtenerProfesionales().distinctUntilChanged()
+    suspend fun obtenerProfesionales(): List<String> = dao.obtenerProfesionales()
 
     suspend fun validarExamen(id: Int, nuevoEstado: String, nuevoEstadoExt: String, fecha: String, comentario: String) {
         dao.validarExamen(id, nuevoEstado, nuevoEstadoExt, fecha, comentario)

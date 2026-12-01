@@ -2,44 +2,7 @@ package com.duoc.visionsyncc1.network
 
 import com.google.gson.annotations.SerializedName
 
-// ==================== Auth DTOs ====================
-
-data class LoginRequest(
-    @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String
-)
-
-data class LoginResponse(
-    @SerializedName("token") val token: String,
-    @SerializedName("rol") val rol: String,
-    @SerializedName("nombre") val nombre: String,
-    @SerializedName("pacienteId") val pacienteId: Long?
-)
-
-// ==================== Examen DTOs ====================
-
-data class ExamenDto(
-    @SerializedName("id") val id: Long,
-    @SerializedName("pacienteNombre") val pacienteNombre: String,
-    @SerializedName("pacienteRut") val pacienteRut: String,
-    @SerializedName("tipoExamen") val tipoExamen: String,
-    @SerializedName("fecha") val fecha: String,
-    @SerializedName("archivoUri") val archivoUri: String?,
-    @SerializedName("observaciones") val observaciones: String,
-    @SerializedName("estado") val estado: String,
-    @SerializedName("pacienteId") val pacienteId: Long?,
-    @SerializedName("actualizadoEn") val actualizadoEn: String
-)
-
-data class DocumentoDto(
-    @SerializedName("id") val id: Long,
-    @SerializedName("examenId") val examenId: Long,
-    @SerializedName("nombreArchivo") val nombreArchivo: String,
-    @SerializedName("tipoMime") val tipoMime: String,
-    @SerializedName("urlDescarga") val urlDescarga: String
-)
-
-// ==================== FHIR DTOs ====================
+// ==================== FHIR DTOs (separados de VisionSyncApi para evitar dependencia circular) ====================
 
 data class FhirBundle(
     @SerializedName("entry") val entry: List<FhirEntry> = emptyList()
@@ -79,7 +42,9 @@ fun ExamenDto.toEntity(
     remoteId = remoteId,
     syncState = syncState,
     documentoLocalPath = documentoLocalPath,
-    actualizadoEn = actualizadoEn
+    actualizadoEn = actualizadoEn,
+    tipoInforme = tipoInforme ?: "",
+    datosInforme = datosInforme ?: ""
 )
 
 fun com.duoc.visionsyncc1.model.ExamenEntity.toDto(): ExamenDto = ExamenDto(
@@ -92,5 +57,7 @@ fun com.duoc.visionsyncc1.model.ExamenEntity.toDto(): ExamenDto = ExamenDto(
     observaciones = observaciones,
     estado = estado,
     pacienteId = null,
-    actualizadoEn = actualizadoEn
+    actualizadoEn = actualizadoEn,
+    tipoInforme = tipoInforme,
+    datosInforme = datosInforme
 )

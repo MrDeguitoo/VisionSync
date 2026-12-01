@@ -7,12 +7,14 @@ import com.duoc.visionsyncc1.network.ExamenRemoteDataSourceImpl
 import com.duoc.visionsyncc1.network.NetworkModule
 import com.duoc.visionsyncc1.network.SyncStateManager
 import com.duoc.visionsyncc1.network.TokenStorage
+import com.duoc.visionsyncc1.repository.AdminRepository
 import com.duoc.visionsyncc1.repository.AuthRepository
 import com.duoc.visionsyncc1.repository.ConsultaRepository
 import com.duoc.visionsyncc1.repository.ExamenRepository
 import com.duoc.visionsyncc1.repository.FhirRepository
 import com.duoc.visionsyncc1.repository.PacienteRepository
 import com.duoc.visionsyncc1.repository.UserRepository
+import com.duoc.visionsyncc1.util.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -47,17 +49,25 @@ class VisionSyncApp : Application() {
     // Manager de estado de sincronización
     val syncStateManager: SyncStateManager by lazy { SyncStateManager() }
 
+    // Helper de notificaciones
+    val notificationHelper: NotificationHelper by lazy { NotificationHelper(this) }
+
     // Repositorios
     val examenRepository: ExamenRepository by lazy {
         ExamenRepository(
             dao = database.examenDao(),
             remote = examenRemoteDataSource,
-            syncStateManager = syncStateManager
+            syncStateManager = syncStateManager,
+            notificationHelper = notificationHelper
         )
     }
 
     val authRepository: AuthRepository by lazy {
         AuthRepository(visionSyncApi, tokenStorage)
+    }
+
+    val adminRepository: AdminRepository by lazy {
+        AdminRepository(database, visionSyncApi)
     }
 
     val fhirRepository: FhirRepository by lazy {
@@ -79,10 +89,14 @@ class VisionSyncApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Crear canal de notificaciones
+        notificationHelper.crearCanal()
         // Iniciar observación de conexión para sincronización automática
         iniciarObservacionConexion()
         // Poblar base de datos con usuarios de prueba
-        poblarUsuariosPrueba()
+        CoroutineScope(Dispatchers.IO).launch {
+            poblarUsuariosPrueba()
+        }
     }
 
     private fun iniciarObservacionConexion() {

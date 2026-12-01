@@ -19,10 +19,7 @@ object AppViewModelProvider {
             )
         }
         initializer {
-            ResumenExamenViewModel(
-                visionSyncApp().examenRepository,
-                visionSyncApp().consultaRepository
-            )
+            ResumenExamenViewModel(visionSyncApp().examenRepository)
         }
         initializer {
             ExamenesViewModel(visionSyncApp().examenRepository)
@@ -47,11 +44,7 @@ object AppViewModelProvider {
             )
         }
         initializer {
-            AdminViewModel(
-                visionSyncApp().userRepository,
-                visionSyncApp().examenRepository,
-                visionSyncApp().consultaRepository
-            )
+            PacientesPruebaViewModel()
         }
         // Aquí se agregan los ViewModels de A y B cuando usen Room.
     }

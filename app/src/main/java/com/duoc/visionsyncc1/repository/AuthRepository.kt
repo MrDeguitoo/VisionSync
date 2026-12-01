@@ -1,10 +1,20 @@
 package com.duoc.visionsyncc1.repository
 
 import com.duoc.visionsyncc1.model.UserEntity
+import com.duoc.visionsyncc1.network.CambiarPasswordRequest
+import com.duoc.visionsyncc1.network.CambiarPasswordResponse
 import com.duoc.visionsyncc1.network.LoginRequest
 import com.duoc.visionsyncc1.network.LoginResponse
+import com.duoc.visionsyncc1.network.RecuperarRequest
+import com.duoc.visionsyncc1.network.RecuperarResponse
+import com.duoc.visionsyncc1.network.RegistroRequest
+import com.duoc.visionsyncc1.network.RegistroResponse
+import com.duoc.visionsyncc1.network.RestablecerRequest
+import com.duoc.visionsyncc1.network.RestablecerResponse
 import com.duoc.visionsyncc1.network.SesionStorage
+import com.duoc.visionsyncc1.network.UsuarioDto
 import com.duoc.visionsyncc1.network.VisionSyncApi
+import com.duoc.visionsyncc1.network.ActualizarPerfilRequest
 import kotlin.runCatching
 
 /**
@@ -36,6 +46,66 @@ class AuthRepository(
     }
 
     /**
+     * Registro de nuevo usuario.
+     */
+    suspend fun registrar(email: String, password: String, nombre: String, rol: String = "PACIENTE"): Result<RegistroResult> = runCatching {
+        val request = RegistroRequest(email = email.trim().lowercase(), password = password, nombre = nombre, rol = rol)
+        val response = api.registrar(request)
+
+        RegistroResult(
+            id = response.id,
+            email = response.email,
+            nombre = response.nombre,
+            rol = response.rol
+        )
+    }
+
+    /**
+     * Solicitar recuperación de contraseña (envía email con token).
+     */
+    suspend fun recuperar(email: String): Result<RecuperarResult> = runCatching {
+        val request = RecuperarRequest(email = email.trim().lowercase())
+        val response = api.recuperar(request)
+
+        RecuperarResult(mensaje = response.mensaje)
+    }
+
+    /**
+     * Restablecer contraseña con token recibido por email.
+     */
+    suspend fun restablecer(token: String, password: String): Result<RestablecerResult> = runCatching {
+        val request = RestablecerRequest(token = token, password = password)
+        val response = api.restablecer(request)
+
+        RestablecerResult(mensaje = response.mensaje)
+    }
+
+    /**
+     * Obtener perfil del usuario autenticado.
+     */
+    suspend fun obtenerPerfil(): Result<UsuarioDto> = runCatching {
+        api.obtenerPerfil()
+    }
+
+    /**
+     * Actualizar perfil del usuario autenticado (nombre, email).
+     */
+    suspend fun actualizarPerfil(nombre: String? = null, email: String? = null): Result<UsuarioDto> = runCatching {
+        val request = ActualizarPerfilRequest(nombre = nombre, email = email?.trim()?.lowercase())
+        api.actualizarPerfil(request)
+    }
+
+    /**
+     * Cambiar contraseña del usuario autenticado.
+     */
+    suspend fun cambiarPassword(passwordActual: String, passwordNuevo: String): Result<CambiarPasswordResult> = runCatching {
+        val request = CambiarPasswordRequest(passwordActual = passwordActual, passwordNuevo = passwordNuevo)
+        val response = api.cambiarPassword(request)
+
+        CambiarPasswordResult(mensaje = response.mensaje)
+    }
+
+    /**
      * Cerrar sesión: borra el token y navega al login.
      */
     fun logout() {
@@ -53,6 +123,25 @@ data class LoginResult(
     val rol: String,
     val nombre: String,
     val pacienteId: Long?
+)
+
+data class RegistroResult(
+    val id: Long,
+    val email: String,
+    val nombre: String,
+    val rol: String
+)
+
+data class RecuperarResult(
+    val mensaje: String
+)
+
+data class RestablecerResult(
+    val mensaje: String
+)
+
+data class CambiarPasswordResult(
+    val mensaje: String
 )
 
 /**

@@ -1,8 +1,10 @@
 package com.duoc.visionsyncc1.ui.screens.admin
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -12,17 +14,22 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.visionsyncc1.model.UserEntity
 import com.duoc.visionsyncc1.viewmodel.AdminViewModel
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +37,8 @@ fun AdminUsuariosScreen(
     onVolver: () -> Unit,
     viewModel: AdminViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    val usuarios by viewModel.usuarios.collectAsState()
+    val usuarios by viewModel.usuarios.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
     var showDialog by mutableStateOf(false)
     var editingUser by mutableStateOf<UserEntity?>(null)
     var email by mutableStateOf("")
@@ -94,7 +102,7 @@ fun AdminUsuariosScreen(
                                 showDialog = true
                             },
                             onDelete = {
-                                viewModel.eliminarUsuario(usuario.id)
+                                scope.launch { viewModel.eliminarUsuario(usuario.id!!) }
                             }
                         )
                     }
@@ -123,7 +131,7 @@ fun AdminUsuariosScreen(
                         nombre = nombre,
                         rol = rol
                     )
-                    viewModel.actualizarUsuario(updated)
+                    scope.launch { viewModel.actualizarUsuario(updated) }
                 } else {
                     val newUser = UserEntity(
                         email = email,
@@ -131,7 +139,7 @@ fun AdminUsuariosScreen(
                         nombre = nombre,
                         rol = rol
                     )
-                    viewModel.crearUsuario(newUser)
+                    scope.launch { viewModel.crearUsuario(newUser) }
                 }
                 showDialog = false
                 editingUser = null
@@ -182,16 +190,24 @@ private fun UserCard(
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Badge(
-                        label = usuario.rol,
-                        colors = BadgeDefaults.badgeColors(
-                            containerColor = if (usuario.rol == "ADMINISTRADOR")
-                                MaterialTheme.colorScheme.errorContainer
-                            else if (usuario.rol == "MEDICO")
-                                MaterialTheme.colorScheme.primaryContainer
-                            else
-                                MaterialTheme.colorScheme.secondaryContainer
-                        )
+                    Text(
+                        text = usuario.rol,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = when (usuario.rol) {
+                            "ADMINISTRADOR" -> MaterialTheme.colorScheme.onErrorContainer
+                            "MEDICO" -> MaterialTheme.colorScheme.onPrimaryContainer
+                            else -> MaterialTheme.colorScheme.onSecondaryContainer
+                        },
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .background(
+                                color = when (usuario.rol) {
+                                    "ADMINISTRADOR" -> MaterialTheme.colorScheme.errorContainer
+                                    "MEDICO" -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> MaterialTheme.colorScheme.secondaryContainer
+                                },
+                                shape = RoundedCornerShape(4.dp)
+                            )
                     )
                 }
                 Text(
@@ -214,6 +230,7 @@ private fun UserCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UserDialog(
     title: String,
@@ -230,6 +247,11 @@ private fun UserDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var emailText by remember { mutableStateOf(email) }
+    var nombreText by remember { mutableStateOf(nombre) }
+    var rolText by remember { mutableStateOf(rol) }
+    var passwordText by remember { mutableStateOf(password) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -238,27 +260,30 @@ private fun UserDialog(
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = onEmailChange,
+                TextField(
+                    value = emailText,
+                    onValueChange = { emailText = it; onEmailChange(it) },
                     label = { Text("Email") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    isEnabled = !isEditing
+                    enabled = !isEditing
                 )
-                OutlinedTextField(
-                    value = nombre,
-                    onValueChange = onNombreChange,
+                TextField(
+                    value = nombreText,
+                    onValueChange = { nombreText = it; onNombreChange(it) },
                     label = { Text("Nombre") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+                var expanded by remember { mutableStateOf(false) }
                 ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
                     modifier = Modifier.fillMaxWidth()
-                ) { expanded ->
-                    OutlinedTextField(
-                        value = rol,
-                        onValueChange = onRolChange,
+                ) {
+                    TextField(
+                        value = rolText,
+                        onValueChange = { rolText = it; onRolChange(it) },
                         label = { Text("Rol") },
                         modifier = Modifier.fillMaxWidth().menuAnchor(),
                         trailingIcon = {
@@ -269,24 +294,24 @@ private fun UserDialog(
                     )
                     ExposedDropdownMenu(
                         expanded = expanded,
-                        onDismissRequest = { }
+                        onDismissRequest = { expanded = false }
                     ) {
                         roles.forEach { role ->
                             DropdownMenuItem(
                                 text = { Text(role) },
-                                onClick = { onRolChange(role) }
+                                onClick = { rolText = role; onRolChange(role); expanded = false }
                             )
                         }
                     }
                 }
                 if (!isEditing) {
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = onPasswordChange,
+                    TextField(
+                        value = passwordText,
+                        onValueChange = { passwordText = it; onPasswordChange(it) },
                         label = { Text("Contraseña") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
-                        visualTransformation = androidx.compose.material3.PasswordVisualTransformation()
+                        visualTransformation = PasswordVisualTransformation()
                     )
                 }
             }
