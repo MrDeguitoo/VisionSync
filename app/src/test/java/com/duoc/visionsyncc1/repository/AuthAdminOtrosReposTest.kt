@@ -134,6 +134,10 @@ class AuthAdminOtrosReposTest {
         val pacientesFhir = fhirRepo.obtenerPacientes(5).getOrThrow()
         assertEquals("Juan Pérez", pacientesFhir.first().nombreCompleto)
 
+        coEvery { fhirApi.pacientes(4) } throws IOException("timeout")
+        val fhirDemo = FhirRepository(fhirApi, usarRespaldoDemo = true)
+        assertEquals(4, fhirDemo.obtenerPacientes(4).getOrThrow().size)
+
         // ConsultaRepository
         val consultaDao = mockk<ConsultaDao>(relaxed = true)
         val consulta = ConsultaEntity(examenId = 1, usuarioId = 1, accion = "CREADO", estadoAnterior = null, estadoNuevo = "Pendiente", comentario = null, fecha = "2026-11-20", rolUsuario = "TECNOLOGO")

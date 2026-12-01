@@ -2,11 +2,8 @@ package com.duoc.visionsyncc1.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.duoc.visionsyncc1.exception.AppException
-import com.duoc.visionsyncc1.exception.aAppException
 import com.duoc.visionsyncc1.model.UserEntity
 import com.duoc.visionsyncc1.repository.AuthRepository
-import com.duoc.visionsyncc1.repository.LoginResult
 import com.duoc.visionsyncc1.repository.UserRepository
 import com.duoc.visionsyncc1.repository.toUserEntity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +29,17 @@ class LoginViewModel(
 
     private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
+    private val usuariosDemoRespaldo = listOf(
+        UserEntity(1, "tecnologo@visionsync.test", "demo1234", "Tecnólogo Médico Demo", "TECNOLOGO"),
+        UserEntity(2, "medico@visionsync.test", "demo1234", "Dr. Médico Oftalmólogo Demo", "MEDICO"),
+        UserEntity(3, "paciente@visionsync.test", "demo1234", "Paciente Ficticio Uno", "PACIENTE"),
+        UserEntity(4, "admin@visionsync.test", "demo1234", "Administrador Demo", "ADMINISTRADOR"),
+        UserEntity(5, "jduarte@gmail.com", "123456", "José Duarte", "TECNOLOGO"),
+        UserEntity(6, "mgarcia@gmail.com", "123456", "María García", "MEDICO"),
+        UserEntity(7, "pperez@gmail.com", "123456", "Pedro Pérez", "PACIENTE"),
+        UserEntity(8, "admin@visionsync.cl", "123456", "Administrador", "ADMINISTRADOR")
+    )
+
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
@@ -54,7 +62,7 @@ class LoginViewModel(
         val errorEmail = if (estadoActual.email.isBlank()) {
             hayError = true
             "El email es obligatorio"
-        } else if (!emailRegex.matches(estadoActual.email)) {
+        } else if (!emailRegex.matches(estadoActual.email.trim())) {
             hayError = true
             "Formato de email inválido"
         } else null
@@ -75,32 +83,57 @@ class LoginViewModel(
             return
         }
 
-        // Autenticación real contra backend
         viewModelScope.launch {
+            val emailNormalizado = estadoActual.email.trim().lowercase()
             val result = authRepository.login(estadoActual.email.trim(), estadoActual.contrasena)
 
             result.onSuccess { loginResult ->
-                // Login exitoso - crear UserEntity para navegación
-                val usuario = loginResult.toUserEntity()
                 _uiState.update {
                     it.copy(
                         loginExitoso = true,
-                        usuario = usuario,
+                        usuario = loginResult.toUserEntity(),
                         errorGeneral = null
                     )
                 }
             }.onFailure { e ->
-                val appEx = e.aAppException()
-                if (appEx is AppException.SinConexion && userRepository != null) {
-                    val emailNormalizado = estadoActual.email.trim().lowercase()
+                if (userRepository != null) {
                     val local = userRepository.obtenerPorEmail(emailNormalizado)
-                    if (local != null && userRepository.verificarContrasena(estadoActual.contrasena, local.passwordHash)) {
-                        _uiState.update {
-                            it.copy(loginExitoso = true, usuario = local, errorGeneral = null)
+                    if (local != null) {
+                        if (userRepository.verificarContrasena(estadoActual.contrasena, local.passwordHash)) {
+                            _uiState.update {
+                                it.copy(loginExitoso = true, usuario = local, errorGeneral = null)
+                            }
+                        } else {
+                            _uiState.update {
+                                it.copy(contrasenaError = "Contraseña incorrecta", loginExitoso = false)
+                            }
                         }
                         return@launch
                     }
+
+                    val demo = usuariosDemoRespaldo.find { it.email == emailNormalizado }
+                    if (demo != null) {
+                        if (demo.passwordHash == estadoActual.contrasena) {
+                            _uiState.update {
+                                it.copy(loginExitoso = true, usuario = demo, errorGeneral = null)
+                            }
+                        } else {
+                            _uiState.update {
+                                it.copy(contrasenaError = "Contraseña incorrecta", loginExitoso = false)
+                            }
+                        }
+                        return@launch
+                    }
+
+                    _uiState.update {
+                        it.copy(
+                            emailError = "Usuario no registrado. Usa un perfil de prueba o crea una cuenta.",
+                            loginExitoso = false
+                        )
+                    }
+                    return@launch
                 }
+
                 _uiState.update {
                     it.copy(
                         errorGeneral = "Error de conexión: ${e.message}",

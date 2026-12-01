@@ -370,7 +370,8 @@ private fun AppNavigationImpl(
                 VisorPdf(
                     archivo = java.io.File(archivoUri),
                     descripcionAccesible = descripcion,
-                    onCerrar = { navController.popBackStack() }
+                    onCerrar = { navController.popBackStack() },
+                    uriOriginal = archivoUri
                 )
             }
 
@@ -386,7 +387,8 @@ private fun AppNavigationImpl(
                 VisorImagen(
                     archivo = java.io.File(archivoUri),
                     descripcion = descripcion,
-                    onCerrar = { navController.popBackStack() }
+                    onCerrar = { navController.popBackStack() },
+                    uriOriginal = archivoUri
                 )
             }
 

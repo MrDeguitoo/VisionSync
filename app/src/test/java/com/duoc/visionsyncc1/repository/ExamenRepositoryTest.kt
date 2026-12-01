@@ -249,5 +249,17 @@ class ExamenRepositoryTest {
         coVerify { dao.validarExamen(1, "Revisado", "VALIDADO", "2026-11-20", "OK") }
         coVerify { dao.entregarExamen(1, "Entregado") }
         coVerify { dao.observarExamen(1, "Pendiente", "OBSERVADO", "Repetir") }
+
+        // Modo demostración nunca propaga error cuando el servidor no está disponible
+        val repoDemo = ExamenRepository(dao, remote, syncStateManager, notificationHelper, testScope, modoDemostracion = true)
+        coEvery { remote.listar() } returns Result.failure(IOException("sin servidor"))
+        coEvery { remote.crear(any()) } returns Result.failure(IOException("sin servidor"))
+        coEvery { remote.actualizar(any(), any()) } returns Result.failure(IOException("sin servidor"))
+        assertTrue(repoDemo.refrescar().isSuccess)
+        assertTrue(repoDemo.guardar(examen(remoteId = null)).isSuccess)
+        assertTrue(repoDemo.actualizar(examen(remoteId = null)).isSuccess)
+        assertTrue(repoDemo.eliminar(examen(remoteId = 100L)).isSuccess)
+        repoDemo.sincronizarPendientes()
+        advanceUntilIdle()
     }
 }

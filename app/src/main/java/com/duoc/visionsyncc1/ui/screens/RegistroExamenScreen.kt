@@ -272,9 +272,23 @@ fun RegistroExamenScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Button(
-                        onClick = { launcher.launch(arrayOf("application/pdf", "image/*")) }
+                        onClick = { launcher.launch(arrayOf("application/pdf", "image/*")) },
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Adjuntar Informe (PDF o Imagen)")
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            val pdfDemo = com.duoc.visionsyncc1.util.DemoMediaGenerator.generarPdfDemo(context)
+                            viewModel.onArchivoSeleccionado(pdfDemo.absolutePath)
+                            nombreArchivoSeleccionado = pdfDemo.name
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Usar informe PDF demostrativo")
                     }
 
                     // Despliegue del nombre legible

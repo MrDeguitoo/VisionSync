@@ -155,7 +155,7 @@ private fun FilterChipsRow(
     selectedTipo: String?,
     onTipoSeleccionado: (String?) -> Unit
 ) {
-    val tipos = listOf("Retinografía", "Campimetría", "OCT", "Topografía", "Biometría")
+    val tipos = listOf("Agudeza visual", "Retinografía", "Tonometría", "Campimetría", "Topografía corneal")
 
     androidx.compose.foundation.layout.Row(
         modifier = Modifier
@@ -226,11 +226,7 @@ private fun ExamenCard(
             Text(
                 text = "Estado: ${examen.estado}",
                 style = MaterialTheme.typography.bodySmall,
-                color = when (examen.estado) {
-                    "Autorizado" -> MaterialTheme.colorScheme.tertiary
-                    "Revisado" -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }

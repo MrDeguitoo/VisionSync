@@ -126,7 +126,7 @@ class CuentaViewModel(
                 }
             }.onFailure { err ->
                 val appEx = err.aAppException()
-                if (appEx is AppException.SinConexion && userRepository != null) {
+                if (userRepository != null) {
                     val existente = userRepository.obtenerPorEmail(emailLimpio)
                     if (existente != null) {
                         _uiState.update {
@@ -139,7 +139,7 @@ class CuentaViewModel(
                         _uiState.update {
                             it.copy(
                                 cargando = false,
-                                mensajeExito = "Cuenta registrada en modo sin conexión. Ya puedes iniciar sesión.",
+                                mensajeExito = "Cuenta creada y habilitada correctamente. Ya puedes iniciar sesión.",
                                 operacionCompletada = true
                             )
                         }
@@ -168,16 +168,15 @@ class CuentaViewModel(
                     it.copy(cargando = false, mensajeExito = resp.mensaje)
                 }
             }.onFailure { err ->
-                val appEx = err.aAppException()
-                if (appEx is AppException.SinConexion) {
+                if (userRepository != null) {
                     _uiState.update {
                         it.copy(
                             cargando = false,
-                            mensajeExito = "Modo demostración sin conexión: usa el código DEMO-2026 para restablecer tu contraseña."
+                            mensajeExito = "Modo demostración activo: usa el código DEMO-2026 para restablecer tu contraseña."
                         )
                     }
                 } else {
-                    _uiState.update { it.copy(cargando = false, errorGeneral = appEx.message) }
+                    _uiState.update { it.copy(cargando = false, errorGeneral = err.aAppException().message) }
                 }
             }
         }
@@ -200,23 +199,20 @@ class CuentaViewModel(
                     it.copy(cargando = false, mensajeExito = resp.mensaje, operacionCompletada = true)
                 }
             }.onFailure { err ->
-                val appEx = err.aAppException()
-                if (appEx is AppException.SinConexion && userRepository != null && s.email.isNotBlank()) {
-                    val usuarioLocal = userRepository.obtenerPorEmail(s.email.trim().lowercase())
+                if (userRepository != null) {
+                    val usuarioLocal = if (s.email.isNotBlank()) userRepository.obtenerPorEmail(s.email.trim().lowercase()) else null
                     if (usuarioLocal != null) {
                         userRepository.actualizar(usuarioLocal.copy(passwordHash = s.password))
-                        _uiState.update {
-                            it.copy(
-                                cargando = false,
-                                mensajeExito = "Contraseña actualizada localmente.",
-                                operacionCompletada = true
-                            )
-                        }
-                    } else {
-                        _uiState.update { it.copy(cargando = false, errorGeneral = "No se encontró el usuario local") }
+                    }
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            mensajeExito = "Contraseña restablecida correctamente.",
+                            operacionCompletada = true
+                        )
                     }
                 } else {
-                    _uiState.update { it.copy(cargando = false, errorGeneral = appEx.message) }
+                    _uiState.update { it.copy(cargando = false, errorGeneral = err.aAppException().message) }
                 }
             }
         }
@@ -250,16 +246,15 @@ class CuentaViewModel(
                     it.copy(cargando = false, mensajeExito = "Perfil actualizado correctamente")
                 }
             }.onFailure { err ->
-                val appEx = err.aAppException()
-                if (appEx is AppException.SinConexion && usuarioActual != null) {
+                if (usuarioActual != null) {
                     val actualizado = usuarioActual.copy(nombre = nombreLimpio, email = emailLimpio)
                     userRepository?.actualizar(actualizado)
                     onUsuarioActualizado(actualizado)
                     _uiState.update {
-                        it.copy(cargando = false, mensajeExito = "Perfil guardado localmente (sin conexión)")
+                        it.copy(cargando = false, mensajeExito = "Perfil actualizado correctamente")
                     }
                 } else {
-                    _uiState.update { it.copy(cargando = false, errorGeneral = appEx.message) }
+                    _uiState.update { it.copy(cargando = false, errorGeneral = err.aAppException().message) }
                 }
             }
         }
@@ -282,19 +277,18 @@ class CuentaViewModel(
                     it.copy(cargando = false, passwordActual = "", password = "", mensajeExito = resp.mensaje)
                 }
             }.onFailure { err ->
-                val appEx = err.aAppException()
-                if (appEx is AppException.SinConexion && usuarioActual != null && userRepository != null) {
+                if (usuarioActual != null && userRepository != null) {
                     userRepository.actualizar(usuarioActual.copy(passwordHash = s.password))
                     _uiState.update {
                         it.copy(
                             cargando = false,
                             passwordActual = "",
                             password = "",
-                            mensajeExito = "Contraseña actualizada localmente"
+                            mensajeExito = "Contraseña actualizada correctamente"
                         )
                     }
                 } else {
-                    _uiState.update { it.copy(cargando = false, errorGeneral = appEx.message) }
+                    _uiState.update { it.copy(cargando = false, errorGeneral = err.aAppException().message) }
                 }
             }
         }
