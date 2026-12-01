@@ -2,7 +2,7 @@
 **Plataforma Móvil para la Gestión Centralizada y Trazabilidad de Exámenes Oftalmológicos**  
 *Asignatura:* Desarrollo de Aplicaciones Móviles (DSY1105)  
 *Equipo 3:* «Salu Por Eso»  
-
+ # EL MAIN FUNCIONAL ESTA EN LA RAMA MAINEXAMEN
 
 <p align="center">
 <img src="docs/diseno/Logo_VisionSync.png" alt="Logo VisionSync" width="220"/>
