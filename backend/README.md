@@ -1,131 +1,215 @@
 # VisionSync Backend
 
-Backend Spring Boot para la plataforma VisionSync - Gestión Centralizada y Trazabilidad de Exámenes Oftalmológicos.
+API REST para gestión de exámenes oftalmológicos (MVP académico). Desarrollada con Spring Boot 3.2.5, Java 17, H2 (persistente en archivo), JPA/Hibernate y seguridad JWT.
 
-## Tecnologías
+---
 
-- **Spring Boot 3.2.5**
-- **Java 17**
-- **Spring Data JPA** + **H2 Database** (archivo local)
-- **Spring Security** + **JWT** (jjwt 0.12.5)
-- **Springdoc OpenAPI** (Swagger UI)
-- **Maven**
+## Entidades y Diagrama (texto)
 
-## Ejecución
+```
+┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+│   Usuario   │       │  Paciente   │       │  Examen     │
+├─────────────┤       ├─────────────┤       ├─────────────┤
+│ id (PK)     │       │ id (PK)     │       │ id (PK)     │
+│ email (UQ)  │       │ rut (UQ)    │       │ tipo        │
+│ passwordHash│       │ nombre      │       │ ojo         │
+│ nombre      │       │ fechaNac    │       │ profesional │
+│ rol         │◄──────│ creadoEn    │       │ sucursal    │
+│ pacienteId  │  1:N  └─────────────┘       │ fechaHora   │
+│ resetCode   │              ▲              │ estado      │
+│ resetExpiry │              │              │ observac.   │
+└─────────────┘              │              │ documentoId │
+                             │              │ datosInforme│
+              ┌─────────────┴─────────────┐  │ resultadoRes│
+              │      TipoInforme          │  │ actualizadoPor│
+              ├───────────────────────────┤  │ actualizadoEn │
+              │ id (PK)                   │  │ creadoEn      │
+              │ nombre (UQ)               │  └──────┬────────┘
+              │ descripcion               │         │
+              └─────────────┬─────────────┘         │
+                            │                       │
+              ┌─────────────┴─────────────┐         │
+              │       Documento           │         │
+              ├───────────────────────────┤         │
+              │ id (PK)                   │         │
+              │ examen_id (FK)            │─────────┘
+              │ nombreArchivo             │
+              │ tipoMime                  │
+              │ ruta                      │
+              │ descripcionAccesible      │
+              │ subidoEn                  │
+              └───────────────────────────┘
+```
 
+**Relaciones clave:**
+- `Usuario` 1:N `Paciente` (campo `pacienteId` en Usuario, solo para rol PACIENTE)
+- `Paciente` 1:N `Examen`
+- `TipoInforme` 1:N `Examen` (opcional, ManyToOne)
+- `Examen` 1:1 `Documento` (opcional, `documentoId`)
+
+---
+
+## Endpoints y Roles
+
+| Método | Ruta | Roles permitidos | Descripción |
+|--------|------|------------------|-------------|
+| **Auth** |
+| POST | `/api/auth/login` | Público | Login, devuelve JWT |
+| POST | `/api/auth/registro` | Público | Registro paciente (rol PACIENTE) |
+| POST | `/api/auth/recuperar` | Público | Genera código 6 dígitos (15 min) |
+| POST | `/api/auth/restablecer` | Público | Valida código y cambia password |
+| **Usuarios** |
+| GET | `/api/usuarios/me` | Autenticado | Perfil propio |
+| PUT | `/api/usuarios/me` | Autenticado | Actualiza nombre/email propio |
+| PUT | `/api/usuarios/me/password` | Autenticado | Cambia password propia (valida actual) |
+| GET | `/api/usuarios` | ADMINISTRADOR | Lista todos (sin passwords) |
+| POST | `/api/usuarios` | ADMINISTRADOR | Crea usuario (nombre, email, password, rol) |
+| PUT | `/api/usuarios/{id}` | ADMINISTRADOR | Actualiza usuario (incluye cambio de rol) |
+| DELETE | `/api/usuarios/{id}` | ADMINISTRADOR | Elimina usuario |
+| **Tipos de Informe** |
+| GET | `/api/tipos-informe` | Autenticado (todos) | Lista 6 tipos semilla |
+| POST | `/api/tipos-informe` | ADMINISTRADOR | Crea tipo |
+| PUT | `/api/tipos-informe/{id}` | ADMINISTRADOR | Actualiza tipo |
+| DELETE | `/api/tipos-informe/{id}` | ADMINISTRADOR | Elimina tipo |
+| **Pacientes** |
+| GET | `/api/pacientes` | TECNOLOGO, MEDICO | Lista pacientes |
+| GET | `/api/pacientes/{id}` | TECNOLOGO, MEDICO, PACIENTE* | Detalle paciente |
+| GET | `/api/pacientes/{id}/historial` | ADMIN, TECNOLOGO, MEDICO, PACIENTE* | Exámenes ordenados por fecha ↓ |
+| POST | `/api/pacientes` | TECNOLOGO | Crea paciente |
+| PUT | `/api/pacientes/{id}` | TECNOLOGO | Actualiza paciente |
+| DELETE | `/api/pacientes/{id}` | TECNOLOGO | Elimina paciente |
+| **Exámenes** |
+| GET | `/api/examenes` | TECNOLOGO, MEDICO, PACIENTE* | Lista con filtros (texto, tipo, estado, actualizadoDesde) |
+| GET | `/api/examenes/{id}` | TECNOLOGO, MEDICO, PACIENTE* | Detalle examen |
+| POST | `/api/examenes` | TECNOLOGO | Crea examen (estado PENDIENTE) |
+| PUT | `/api/examenes/{id}` | TECNOLOGO (todo), MEDICO (estado, obs, datos, resumen) | Actualiza |
+| DELETE | `/api/examenes/{id}` | TECNOLOGO | Elimina |
+| POST | `/api/examenes/{id}/documento` | TECNOLOGO | Sube PDF/imagen |
+| GET | `/api/examenes/documentos/{id}/archivo` | TECNOLOGO, MEDICO, PACIENTE* | Descarga documento |
+
+\* **PACIENTE** solo accede a sus propios recursos (validación en servicio → 403 si no corresponde).
+
+---
+
+## Cómo ejecutar
+
+### Requisitos
+- Java 17 (JDK)
+- Maven (incluido wrapper `mvnw`)
+
+### Variables de entorno
+| Variable | Descripción | Requerida |
+|----------|-------------|-----------|
+| `JWT_SECRET` | Clave Base64 para firmar tokens (mín. 32 bytes) | No (hay default en `application.properties`) |
+
+### Local
 ```bash
-cd backend
+# Windows
+.\mvnw spring-boot:run
+
+# Linux/macOS
 ./mvnw spring-boot:run
 ```
 
-- **Servidor**: http://localhost:8080
-- **Swagger UI**: http://localhost:8080/swagger-ui.html
-- **H2 Console**: http://localhost:8080/h2-console (JDBC URL: `jdbc:h2:file:./data/visionsync`)
+- API base: `http://localhost:8080/api`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- H2 Console: `http://localhost:8080/h2-console` (JDBC URL: `jdbc:h2:file:./data/visionsync`)
 
-## Usuarios de prueba (semilla)
+---
 
-| Email | Contraseña | Rol | Paciente asociado |
-|-------|------------|-----|-------------------|
-| `tecnologo@visionsync.test` | `demo1234` | TECNOLOGO | - |
-| `medico@visionsync.test` | `demo1234` | MEDICO | - |
-| `paciente@visionsync.test` | `demo1234` | PACIENTE | Paciente Ficticio Uno (11111111-1) |
+## Usuarios de prueba (se crean al iniciar si la BD está vacía)
 
-## Endpoints principales
+Todos con contraseña: **`demo1234`**
 
-### Autenticación
-- `POST /api/auth/login` - Login, devuelve `{token, rol, nombre, pacienteId}`
+| Email | Rol | Paciente vinculado |
+|-------|-----|-------------------|
+| `admin@visionsync.test` | ADMINISTRADOR | — |
+| `tecnologo@visionsync.test` | TECNOLOGO | — |
+| `medico@visionsync.test` | MEDICO | — |
+| `paciente@visionsync.test` | PACIENTE | Paciente Ficticio Uno (3+ exámenes AUTORIZADOS) |
 
-### Pacientes (TECNOLOGO, MEDICO; PACIENTE solo el suyo)
-- `GET /api/pacientes` - Listar
-- `GET /api/pacientes/{id}` - Detalle
-- `POST /api/pacientes` - Crear (TECNOLOGO)
-- `PUT /api/pacientes/{id}` - Actualizar (TECNOLOGO)
-- `DELETE /api/pacientes/{id}` - Eliminar (TECNOLOGO)
+---
 
-### Exámenes (TECNOLOGO, MEDICO; PACIENTE solo los suyos)
-- `GET /api/examenes?texto=&tipo=&estado=` - Listar con filtros
-- `GET /api/examenes/{id}` - Detalle
-- `POST /api/examenes` - Crear (TECNOLOGO)
-- `PUT /api/examenes/{id}` - Actualizar (TECNOLOGO todo; MEDICO estado + observaciones)
-- `DELETE /api/examenes/{id}` - Eliminar (TECNOLOGO)
-- `POST /api/examenes/{id}/documento` - Subir PDF/imagen (TECNOLOGO)
-- `GET /api/documentos/{id}/archivo` - Descargar archivo
+## Acceso desde el teléfono (misma red LAN)
 
-## Valores permitidos
+1. **Misma red**: Conecta el móvil a la misma Wi-Fi que el PC.
+2. **IP del PC**: En Windows, `ipconfig` → busca `IPv4` (ej. `192.168.1.42`).
+3. **Firewall Windows**: Abre el puerto 8080 (entrada TCP):
+   ```powershell
+   New-NetFirewallRule -DisplayName "VisionSync 8080" -Direction Inbound -LocalPort 8080 -Protocol TCP -Action Allow
+   ```
+4. **URL en el móvil**: `http://<IP-LAN>:8080/api/` (ej. `http://192.168.1.42:8080/api/`)
+5. **Swagger en el móvil**: `http://<IP-LAN>:8080/swagger-ui.html`
+6. **JWT_SECRET**: Define la misma variable en el entorno donde arranca el backend (el script `levantar-backend.sh/.bat` lo hace automáticamente si no existe).
 
-- `tipo`: Campimetría, Topografía, Fondo de ojo, Agudeza visual, Campimetría Computarizada, Tomografía de Coherencia Óptica (OCT), Tonometría y Curva de Tensión
-- `ojo`: OD, OI, AO
-- `estado`: PENDIENTE, REVISADO, AUTORIZADO
+> ⚠️ No uses `localhost` ni `127.0.0.1` desde el móvil; usa la IP LAN del PC.
 
-## Configuración
+---
 
-Variables de entorno:
-- `JWT_SECRET` - Clave secreta para firmar tokens (mín. 256 bits, en Base64)
+## Scripts de arranque
 
-Archivo `application.properties`:
-```properties
-server.port=8080
-spring.datasource.url=jdbc:h2:file:./data/visionsync;AUTO_SERVER=TRUE
-app.jwt.secret=${JWT_SECRET:cambiar-este-secreto-de-desarrollo-muy-largo-123456}
-app.jwt.expiration=86400000
-app.uploads.dir=./uploads
+| Script | SO | Qué hace |
+|--------|----|----------|
+| `levantar-backend.bat` | Windows | Verifica Java 17, define `JWT_SECRET` si falta, ejecuta `mvnw spring-boot:run` |
+| `levantar-backend.sh` | Linux/macOS | Igual que el `.bat` pero en bash |
+
+Ejemplo uso:
+```cmd
+# Windows
+backend\levantar-backend.bat
+```
+```bash
+# Linux/macOS
+./backend/levantar-backend.sh
 ```
 
-## Red (para probar con teléfono físico)
+---
 
-| Escenario | URL del backend |
-|-----------|-----------------|
-| Emulador Android | `http://10.0.2.2:8080/api/` |
-| Teléfono físico (misma Wi-Fi) | `http://<IP-LAN-del-PC>:8080/api/` |
-
-> **Nota**: Android bloquea HTTP sin cifrar. Para demo se permite con `android:usesCleartextTraffic="true"` en el manifest de la app. Solo para demostración académica.
-
-## Swagger en la defensa
-
-1. Abrir http://localhost:8080/swagger-ui.html
-2. `POST /api/auth/login` con `tecnologo@visionsync.test` / `demo1234`
-3. Copiar token → botón **Authorize** → pegar `Bearer <token>`
-4. Ejecutar `PUT /api/examenes/{id}` cambiando estado a `AUTORIZADO`
-5. Ver el mismo cambio reflejado en la app Android
-
-## Cambio en vivo (40% defensa)
-
-Ejemplo: agregar campo `observacionBreve` a `Examen`:
-1. Entidad `Examen.java`: `@Column(length = 200) private String observacionBreve;`
-2. DTO `ExamenDto.Request/Response`: agregar campo
-3. Service `ExamenService`: mapear en `toResponse` y `actualizar`
-4. Reiniciar backend → probar en Swagger → ver en app
-
-## Estructura
+## Estructura del proyecto
 
 ```
 backend/
 ├── src/main/java/com/duoc/visionsync/
-│   ├── VisionSyncBackendApplication.java
-│   ├── config/OpenApiConfig.java
-│   ├── controller/
-│   │   ├── AuthController.java
-│   │   ├── PacienteController.java
-│   │   └── ExamenController.java
+│   ├── config/           # OpenAPI, Security
+│   ├── controller/       # REST controllers
 │   ├── model/
-│   │   ├── entity/ (Usuario, Paciente, Examen, Documento)
-│   │   ├── dto/ (AuthDtos, ExamenDto, PacienteDto)
-│   │   └── enum/ (Rol, Ojo, EstadoExamen)
-│   ├── repository/ (JpaRepository interfaces)
-│   ├── security/ (JwtUtil, JwtAuthenticationFilter, SecurityConfig)
-│   ├── service/ (AuthService, PacienteService, ExamenService, DocumentoService)
-│   └── util/DataInitializer.java (CommandLineRunner con datos semilla)
-├── src/main/resources/application.properties
+│   │   ├── dto/          # Request/Response DTOs
+│   │   ├── entity/       # JPA entities
+│   │   └── enums/        # EstadoExamen, Ojo, Rol
+│   ├── repository/       # Spring Data JPA
+│   ├── security/         # JWT filter, util, config
+│   ├── service/          # Business logic
+│   ├── util/             # DataInitializer (seeds)
+│   └── VisionSyncBackendApplication.java
+├── src/main/resources/
+│   └── application.properties
+├── src/test/             # ExamenServiceTest (Mockito)
+├── levantar-backend.bat
+├── levantar-backend.sh
+├── mvnw / mvnw.cmd
 ├── pom.xml
-└── .gitignore
+└── README.md
 ```
 
-## Pruebas
+---
+
+## Tests
 
 ```bash
-./mvnw test
+.\mvnw test
 ```
 
-## Nota sobre datos
+Incluye `ExamenServiceTest` que verifica:
+- PACIENTE recibe `AccessDeniedException` al pedir examen ajeno
+- PACIENTE obtiene su examen correctamente
+- Filtrado por `pacienteId` en request attribute
 
-Todos los datos son **ficticios** (MVP académico). No se usan datos clínicos reales. Contraseñas hasheadas con BCrypt.
+---
+
+## Notas
+
+- Base de datos H2 persistente en `backend/data/visionsync.mv.db`
+- Archivos subidos en `backend/uploads/`
+- Contraseñas hasheadas con BCrypt
+- Tokens JWT expiran a 24h (configurable en `app.jwt.expiration`)
+- CORS abierto (`*`) para desarrollo
