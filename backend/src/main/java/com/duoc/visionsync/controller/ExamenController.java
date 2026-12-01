@@ -33,22 +33,24 @@ public class ExamenController {
     private final DocumentoService documentoService;
 
     @GetMapping
-    @Operation(summary = "Listar exámenes con filtros", description = "Filtros: texto (nombre/RUT/tipo), tipo, estado. PACIENTE ve solo sus exámenes.")
+    @Operation(summary = "Listar exámenes con filtros", description = "Filtros: texto (nombre/RUT/tipo), tipo, estado, actualizadoDesde (ISO). PACIENTE ve solo sus exámenes.")
     @PreAuthorize("hasAnyRole('TECNOLOGO','MEDICO','PACIENTE')")
     public ResponseEntity<List<ExamenDto.Response>> listar(
             @RequestParam(required = false) String texto,
             @RequestParam(required = false) String tipo,
             @RequestParam(required = false) String estado,
-            Authentication auth
+            @RequestParam(required = false) String actualizadoDesde,
+            Authentication auth,
+            HttpServletRequest request
     ) {
-        return ResponseEntity.ok(examenService.listar(texto, tipo, estado, auth));
+        return ResponseEntity.ok(examenService.listar(texto, tipo, estado, actualizadoDesde, auth, request));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtener examen por ID")
     @PreAuthorize("hasAnyRole('TECNOLOGO','MEDICO','PACIENTE')")
-    public ResponseEntity<ExamenDto.Response> buscarPorId(@PathVariable Long id) {
-        return examenService.buscarPorId(id)
+    public ResponseEntity<ExamenDto.Response> buscarPorId(@PathVariable Long id, Authentication auth, HttpServletRequest request) {
+        return examenService.buscarPorId(id, auth, request)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

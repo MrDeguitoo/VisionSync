@@ -1,7 +1,7 @@
 package com.duoc.visionsync.model.entity;
 
-import com.duoc.visionsync.model.enum.EstadoExamen;
-import com.duoc.visionsync.model.enum.Ojo;
+import com.duoc.visionsync.model.enums.EstadoExamen;
+import com.duoc.visionsync.model.enums.Ojo;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +28,10 @@ public class Examen {
     @Column(nullable = false)
     private String tipo;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tipo_informe_id")
+    private TipoInforme tipoInforme;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Ojo ojo;
@@ -49,6 +53,15 @@ public class Examen {
 
     @Column(name = "documento_id")
     private Long documentoId;
+
+    @Column(name = "datos_informe", columnDefinition = "TEXT")
+    private String datosInforme;
+
+    @Column(name = "resultado_resumen", length = 2000)
+    private String resultadoResumen;
+
+    @Column(name = "actualizado_por")
+    private String actualizadoPor;
 
     @CreationTimestamp
     @Column(name = "creado_en", updatable = false)

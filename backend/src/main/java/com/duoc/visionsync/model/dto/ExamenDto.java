@@ -16,6 +16,8 @@ public class ExamenDto {
         @NotBlank
         private String tipo;
 
+        private Long tipoInformeId;
+
         private String ojo;
 
         private String profesional;
@@ -27,6 +29,10 @@ public class ExamenDto {
         private String estado;
 
         private String observaciones;
+
+        private String datosInforme;
+
+        private String resultadoResumen;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -36,14 +42,24 @@ public class ExamenDto {
         private String pacienteNombre;
         private String pacienteRut;
         private String tipo;
+        private TipoInformeResumen tipoInforme;
         private String ojo;
         private String profesional;
         private String sucursal;
         private LocalDateTime fechaHora;
         private String estado;
         private String observaciones;
+        private String datosInforme;
+        private String resultadoResumen;
         private Long documentoId;
         private LocalDateTime actualizadoEn;
+        private String actualizadoPor;
+    }
+
+    @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+    public static class TipoInformeResumen {
+        private Long id;
+        private String nombre;
     }
 
     @Getter @Setter @NoArgsConstructor @AllArgsConstructor

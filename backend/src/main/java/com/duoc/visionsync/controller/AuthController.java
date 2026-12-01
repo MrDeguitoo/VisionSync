@@ -22,4 +22,23 @@ public class AuthController {
     public ResponseEntity<AuthDtos.LoginResponse> login(@Valid @RequestBody AuthDtos.LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
+
+    @PostMapping("/registro")
+    @Operation(summary = "Registro de paciente", description = "Registra un nuevo paciente y devuelve token JWT")
+    public ResponseEntity<AuthDtos.LoginResponse> registro(@Valid @RequestBody AuthDtos.RegistroRequest request) {
+        return ResponseEntity.status(201).body(authService.registro(request));
+    }
+
+    @PostMapping("/recuperar")
+    @Operation(summary = "Recuperar contraseña", description = "Genera código de 6 dígitos con expiración de 15 minutos")
+    public ResponseEntity<AuthDtos.RecuperarResponse> recuperar(@Valid @RequestBody AuthDtos.RecuperarRequest request) {
+        return ResponseEntity.ok(authService.recuperar(request));
+    }
+
+    @PostMapping("/restablecer")
+    @Operation(summary = "Restablecer contraseña", description = "Valida código y actualiza la contraseña")
+    public ResponseEntity<Void> restablecer(@Valid @RequestBody AuthDtos.RestablecerRequest request) {
+        authService.restablecer(request);
+        return ResponseEntity.ok().build();
+    }
 }
