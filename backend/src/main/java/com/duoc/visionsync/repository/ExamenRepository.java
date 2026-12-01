@@ -1,7 +1,7 @@
 package com.duoc.visionsync.repository;
 
 import com.duoc.visionsync.model.entity.Examen;
-import com.duoc.visionsync.model.enum.EstadoExamen;
+import com.duoc.visionsync.model.enums.EstadoExamen;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,5 +30,6 @@ public interface ExamenRepository extends JpaRepository<Examen, Long> {
 
     List<Examen> findByPacienteId(Long pacienteId);
 
-    Optional<Examen> findByIdWithPaciente(Long id);
+    @Query("SELECT e FROM Examen e JOIN FETCH e.paciente WHERE e.id = :id")
+    Optional<Examen> findByIdFetchPaciente(@Param("id") Long id);
 }

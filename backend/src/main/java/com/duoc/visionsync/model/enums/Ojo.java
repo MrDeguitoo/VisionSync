@@ -1,4 +1,4 @@
-package com.duoc.visionsync.model.enum;
+package com.duoc.visionsync.model.enums;
 
 public enum Ojo {
     OD,

@@ -1,7 +1,7 @@
 package com.duoc.visionsync.model.entity;
 
-import com.duoc.visionsync.model.enum.EstadoExamen;
-import com.duoc.visionsync.model.enum.Ojo;
+import com.duoc.visionsync.model.enums.EstadoExamen;
+import com.duoc.visionsync.model.enums.Ojo;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

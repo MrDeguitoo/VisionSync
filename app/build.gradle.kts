@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.kover)
 }
 
+// BASE_URL por configuración (local.properties) - leer desde project properties
+val baseUrl: String = project.findProperty("baseUrl")?.toString() ?: "http://10.0.2.2:8080/api/"
+
 android {
     namespace = "com.duoc.visionsyncc1"
     compileSdk {
@@ -20,6 +23,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
     }
 
     buildTypes {
@@ -36,15 +40,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-}
-
-// BASE_URL por configuración (local.properties) - leer desde project properties
-val baseUrl: String = project.findProperty("baseUrl")?.toString() ?: "http://10.0.2.2:8080/api/"
-
-android {
-    defaultConfig {
-        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
     }
 }
 
@@ -80,6 +75,12 @@ dependencies {
     implementation(libs.telephoto.zoomable)
     // PdfRenderer (android.graphics.pdf.PdfRenderer) viene en el SDK de Android, no requiere dependencia extra
 
+    // Room
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -90,9 +91,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
-    ksp(libs.androidx.room.compiler)
 }
 
 kover {

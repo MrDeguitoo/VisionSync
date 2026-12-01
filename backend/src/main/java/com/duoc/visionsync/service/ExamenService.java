@@ -3,7 +3,7 @@ package com.duoc.visionsync.service;
 import com.duoc.visionsync.model.dto.ExamenDto;
 import com.duoc.visionsync.model.entity.Examen;
 import com.duoc.visionsync.model.entity.Paciente;
-import com.duoc.visionsync.model.enum.EstadoExamen;
+import com.duoc.visionsync.model.enums.EstadoExamen;
 import com.duoc.visionsync.repository.ExamenRepository;
 import com.duoc.visionsync.repository.PacienteRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class ExamenService {
 
     @Transactional(readOnly = true)
     public Optional<ExamenDto.Response> buscarPorId(Long id) {
-        return examenRepository.findByIdWithPaciente(id).map(this::toResponse);
+        return examenRepository.findByIdFetchPaciente(id).map(this::toResponse);
     }
 
     @Transactional
@@ -52,7 +52,7 @@ public class ExamenService {
         Examen examen = Examen.builder()
                 .paciente(paciente)
                 .tipo(request.getTipo())
-                .ojo(request.getOjo() != null ? com.duoc.visionsync.model.enum.Ojo.valueOf(request.getOjo()) : null)
+                .ojo(request.getOjo() != null ? com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()) : null)
                 .profesional(request.getProfesional())
                 .sucursal(request.getSucursal())
                 .fechaHora(request.getFechaHora() != null ? request.getFechaHora() : LocalDateTime.now())
@@ -65,7 +65,7 @@ public class ExamenService {
 
     @Transactional
     public ExamenDto.Response actualizar(Long id, ExamenDto.Request request, Authentication auth) {
-        Examen examen = examenRepository.findByIdWithPaciente(id)
+        Examen examen = examenRepository.findByIdFetchPaciente(id)
                 .orElseThrow(() -> new IllegalArgumentException("Examen no encontrado: " + id));
 
         String rol = auth != null ? auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "") : null;
@@ -78,7 +78,7 @@ public class ExamenService {
                 examen.setPaciente(paciente);
             }
             if (request.getTipo() != null) examen.setTipo(request.getTipo());
-            if (request.getOjo() != null) examen.setOjo(com.duoc.visionsync.model.enum.Ojo.valueOf(request.getOjo()));
+            if (request.getOjo() != null) examen.setOjo(com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()));
             if (request.getProfesional() != null) examen.setProfesional(request.getProfesional());
             if (request.getSucursal() != null) examen.setSucursal(request.getSucursal());
             if (request.getFechaHora() != null) examen.setFechaHora(request.getFechaHora());
@@ -101,7 +101,7 @@ public class ExamenService {
 
     @Transactional
     public ExamenDto.Response vincularDocumento(Long examenId, Long documentoId) {
-        Examen examen = examenRepository.findByIdWithPaciente(examenId)
+        Examen examen = examenRepository.findByIdFetchPaciente(examenId)
                 .orElseThrow(() -> new IllegalArgumentException("Examen no encontrado: " + examenId));
         examen.setDocumentoId(documentoId);
         return toResponse(examenRepository.save(examen));
