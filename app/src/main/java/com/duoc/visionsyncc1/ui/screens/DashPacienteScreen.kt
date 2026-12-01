@@ -26,7 +26,7 @@ import com.duoc.visionsyncc1.viewmodel.PacienteViewModel
 fun DashPacienteScreen(
     onVerResumen: (Int) -> Unit,
     onCerrarSesion: () -> Unit,
-    viewModel: PacienteViewModel = viewmodel(factory = AppViewModelProvider.Factory)
+    viewModel: PacienteViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val listaAutorizados by viewModel.examenesEntregados.collectAsState()
 

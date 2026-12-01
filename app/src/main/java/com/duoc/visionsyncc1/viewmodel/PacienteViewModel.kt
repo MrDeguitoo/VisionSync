@@ -30,9 +30,12 @@ class PacienteViewModel(
     private val pacienteRepository: PacienteRepository
 ) : ViewModel() {
 
+    private val _uiState = MutableStateFlow(PacienteUIState())
+    val uiState: StateFlow<PacienteUIState> = _uiState.asStateFlow()
+
     // Regla de negocio: el paciente solo ve exámenes en estado 'Entregado'
     val examenesEntregados: StateFlow<List<ExamenEntity>> =
-        repository.observarPorEstado("Entregado").stateIn(
+        examenRepository.observarPorEstado("Entregado").stateIn(
             scope = viewModelScope,
             started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()

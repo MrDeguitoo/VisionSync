@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 data class AdminDashboardStats(
@@ -89,7 +90,7 @@ class AdminViewModel(
 
     fun cargarAuditoria(limit: Int = 100) {
         viewModelScope.launch {
-            val lista = consultaRepository.obtenerUltimas(limit).first()
+            val lista = consultaRepository.observarUltimas(limit).first()
             _auditoria.value = lista
         }
     }

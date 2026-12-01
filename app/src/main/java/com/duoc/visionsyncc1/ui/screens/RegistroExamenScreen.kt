@@ -26,7 +26,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import com.duoc.visionsyncc1.viewmodel.GuardadoState
 import com.duoc.visionsyncc1.viewmodel.RegistroExamenViewModel
-import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -189,7 +188,7 @@ fun RegistroExamenScreen(
                 onExpandedChange = { expandedOjo = it }
             ) {
                 OutlinedTextField(
-                    value = formState.ojoEvaluado,
+                    value = formState.ojo,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Ojo Evaluado *") },
@@ -197,7 +196,7 @@ fun RegistroExamenScreen(
                     isError = formState.ojoError != null,
                     supportingText = { formState.ojoError?.let { Text(it) } },
                     modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
                 )
                 ExposedDropdownMenu(
@@ -277,7 +276,7 @@ fun RegistroExamenScreen(
             // Los campos profesionalId y profesionalNombre se obtienen del usuario logueado
             // Por ahora se pasan valores por defecto (0 y "") - se conectarán cuando se integre autenticación
             Button(
-                onClick = { viewModel.guardar(profesionalId = 0, profesionalNombre = "") },
+                onClick = { viewModel.guardar() },
                 enabled = guardadoState !is GuardadoState.Guardando,
                 modifier = Modifier
                     .fillMaxWidth()

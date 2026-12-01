@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ fun DashTecnologoScreen(
     onNuevoExamen: () -> Unit,
     onGestionarPacientes: () -> Unit,
     onCerrarSesion: () -> Unit,
+    onVerFhir: () -> Unit,
     viewModel: DashTecnologoViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val listaExamenes by viewModel.examenesRecientes.collectAsState()
@@ -115,6 +117,17 @@ fun DashTecnologoScreen(
                     .semantics { contentDescription = "Gestionar pacientes" }
             ) {
                 Text("Gestionar Pacientes", style = MaterialTheme.typography.titleMedium)
+            }
+
+            // Botón ver pacientes FHIR (API externa)
+            OutlinedButton(
+                onClick = onVerFhir,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .semantics { contentDescription = "Ver pacientes de prueba FHIR" }
+            ) {
+                Text("Pacientes de Prueba (FHIR)", style = MaterialTheme.typography.titleMedium)
             }
 
             // Actividad reciente (conectado a Room)

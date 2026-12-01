@@ -82,7 +82,9 @@ class VisionSyncApp : Application() {
         // Iniciar observación de conexión para sincronización automática
         iniciarObservacionConexion()
         // Poblar base de datos con usuarios de prueba
-        poblarUsuariosPrueba()
+        CoroutineScope(Dispatchers.IO).launch {
+            poblarUsuariosPrueba()
+        }
     }
 
     private fun iniciarObservacionConexion() {

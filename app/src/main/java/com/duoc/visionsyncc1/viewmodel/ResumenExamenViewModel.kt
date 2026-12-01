@@ -25,7 +25,7 @@ class ResumenExamenViewModel(
     private val _cargando = MutableStateFlow(true)
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
 
-    fun cargar(id: Int, usuarioId: Int, usuarioNombre: String, rol: String) {
+    fun cargar(id: Int, usuarioId: Int, rol: String) {
         viewModelScope.launch {
             _cargando.value = true
             val encontrado = repository.obtenerPorId(id)
@@ -37,16 +37,18 @@ class ResumenExamenViewModel(
 
             // Log de auditoría: VISUALIZAR
             if (examenFiltrado != null) {
-                val fechaConsulta = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+                val fecha = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault()).format(Date())
                 val consulta = ConsultaEntity(
                     examenId = id,
                     usuarioId = usuarioId,
-                    usuarioNombre = usuarioNombre,
-                    rol = rol,
-                    fechaConsulta = fechaConsulta,
-                    accion = "VISUALIZAR"
+                    accion = ConsultaEntity.ACCION_VISUALIZAR,
+                    estadoAnterior = null,
+                    estadoNuevo = "Autorizado",
+                    comentario = "Visualización de resumen por paciente",
+                    fecha = fecha,
+                    rolUsuario = rol
                 )
-                consultaRepository.guardar(consulta)
+                consultaRepository.registrar(consulta)
             }
         }
     }

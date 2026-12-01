@@ -6,11 +6,13 @@ import com.duoc.visionsyncc1.network.ExamenRemoteDataSource
 import com.duoc.visionsyncc1.network.SyncState
 import com.duoc.visionsyncc1.network.SyncStateManager
 import com.duoc.visionsyncc1.network.toDto
+import com.duoc.visionsyncc1.network.toEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.runCatching
@@ -21,7 +23,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-<<<<<<< HEAD
 /**
  * Repositorio Offline-First para exámenes.
  *
@@ -35,7 +36,7 @@ import java.util.Locale
  *    los que fallan con error de servidor pasan a ERROR.
  * 5. Conflictos: gana el registro con actualizadoEn más reciente.
  */
-class ExamenRepository(
+open class ExamenRepository(
     private val dao: ExamenDao,
     private val remote: ExamenRemoteDataSource,
     private val syncStateManager: SyncStateManager,
@@ -46,6 +47,8 @@ class ExamenRepository(
     fun observarTodos(): Flow<List<ExamenEntity>> = dao.observarTodos()
 
     fun observarAutorizados(): Flow<List<ExamenEntity>> = dao.observarAutorizados()
+
+    fun observarPorEstado(estado: String): Flow<List<ExamenEntity>> = dao.observarPorEstado(estado)
 
     // Flujo combinado para contar pendientes y actualizar SyncStateManager
     val syncStatusFlow: Flow<SyncState> = combine(
@@ -62,23 +65,9 @@ class ExamenRepository(
     suspend fun refrescar(): Result<Unit> = runCatching {
         val result = remote.listar()
         result.onSuccess { lista ->
-            val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
-                .format(Date())
             lista.forEach { dto ->
-                dao.upsert(
-                    id = 0, // Room asignará ID local
-                    pacienteNombre = dto.pacienteNombre,
-                    pacienteRut = dto.pacienteRut,
-                    tipoExamen = dto.tipoExamen,
-                    fecha = dto.fecha,
-                    archivoUri = dto.archivoUri,
-                    observaciones = dto.observaciones,
-                    estado = dto.estado,
-                    remoteId = dto.id,
-                    syncState = "SINCRONIZADO",
-                    documentoLocalPath = null,
-                    actualizadoEn = dto.actualizadoEn
-                )
+                val entity = dto.toEntity()
+                dao.insertar(entity)
             }
             syncStateManager.setPendingCount(0)
         }.onFailure { e ->
@@ -87,7 +76,7 @@ class ExamenRepository(
         }
     }
 
-    suspend fun guardar(examen: ExamenEntity): Result<Long> = runCatching {
+    open suspend fun guardar(examen: ExamenEntity): Result<Long> = runCatching {
         // 1. Guardar localmente con PENDIENTE
         val localId = dao.insertar(examen.copy(syncState = "PENDIENTE"))
         syncStateManager.setPendingCount(dao.contarPendientes())
@@ -247,9 +236,13 @@ class ExamenRepository(
 
     suspend fun contarObservados(): Int = dao.contarObservados()
 
-    fun obtenerSucursales(): Flow<List<String>> = dao.obtenerSucursales().distinctUntilChanged()
+    fun obtenerSucursales(): Flow<List<String>> = kotlinx.coroutines.flow.flow {
+        emit(dao.obtenerSucursales())
+    }.distinctUntilChanged()
 
-    fun obtenerProfesionales(): Flow<List<String>> = dao.obtenerProfesionales().distinctUntilChanged()
+    fun obtenerProfesionales(): Flow<List<String>> = kotlinx.coroutines.flow.flow {
+        emit(dao.obtenerProfesionales())
+    }.distinctUntilChanged()
 
     suspend fun validarExamen(id: Int, nuevoEstado: String, nuevoEstadoExt: String, fecha: String, comentario: String) {
         dao.validarExamen(id, nuevoEstado, nuevoEstadoExt, fecha, comentario)

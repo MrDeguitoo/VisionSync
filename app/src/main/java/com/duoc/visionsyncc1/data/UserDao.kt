@@ -8,7 +8,7 @@ import androidx.room.*
 interface UserDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertar(user: UserEntity)
+    suspend fun insertar(user: UserEntity): Long
 
     @Query("SELECT * FROM usuarios WHERE email = :email")
     suspend fun obtenerPorEmail(email: String): UserEntity?

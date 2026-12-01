@@ -36,7 +36,7 @@ fun ResumenExamenScreen(
     onVolver: () -> Unit,
     viewModel: ResumenExamenViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    LaunchedEffect(examenId) { viewModel.cargar(examenId, 0, "Paciente", "PACIENTE") }
+    LaunchedEffect(examenId) { viewModel.cargar(examenId, 0, "PACIENTE") }
 
     val examen by viewModel.examen.collectAsState()
     val cargando by viewModel.cargando.collectAsState()
@@ -99,10 +99,10 @@ fun ResumenExamenScreen(
                                 InfoRow("RUT", e.pacienteRut)
                                 InfoRow("Ojo Evaluado", e.ojoEvaluado)
                                 InfoRow("Sucursal", e.sucursal)
-                                InfoRow("Profesional Responsable", e.profesionalNombre.ifBlank { "No asignado" })
+                                InfoRow("Profesional Responsable", e.profesional.ifBlank { "No asignado" })
                                 InfoRow("Fecha", e.fecha)
-                                e.fechaEntrega?.let {
-                                    InfoRow("Fecha Entrega", it)
+                                e.fechaValidacion?.takeIf { it.isNotBlank() }?.let {
+                                    InfoRow("Fecha Validación", it)
                                 }
                                 InfoRow("Estado", e.estado)
                             }
@@ -125,7 +125,7 @@ fun ResumenExamenScreen(
                             }
                         }
 
-                        e.comentariosRevision?.takeIf { it.isNotBlank() }?.let { comentarios ->
+                        e.comentarioValidacion?.takeIf { it.isNotBlank() }?.let { comentarios ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),

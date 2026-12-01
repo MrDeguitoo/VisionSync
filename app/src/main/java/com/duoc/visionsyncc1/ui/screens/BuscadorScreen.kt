@@ -18,7 +18,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -49,8 +55,8 @@ fun BuscadorScreen(
     val examenes by viewModel.examenesFiltrados.collectAsState()
 
     // Variables locales para los campos de fecha
-    var fechaInicioInput by remember { mutableStateOf<String>(fechaInicio) }
-    var fechaFinInput by remember { mutableStateOf<String>(fechaFin) }
+    val fechaInicioInput = remember { mutableStateOf("") }
+    val fechaFinInput = remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -117,16 +123,16 @@ fun BuscadorScreen(
 
             // Fecha Range Picker
             FechaRangePicker(
-                fechaInicio = fechaInicioInput,
-                fechaFin = fechaFinInput,
-                onFechaInicioChange = { fechaInicioInput = it },
-                onFechaFinChange = { fechaFinInput = it },
+                fechaInicio = fechaInicioInput.value,
+                fechaFin = fechaFinInput.value,
+                onFechaInicioChange = { fechaInicioInput.value = it },
+                onFechaFinChange = { fechaFinInput.value = it },
                 onAplicar = { inicio, fin ->
                     viewModel.onFechaRangoCambiado(inicio, fin)
                 },
                 onLimpiar = {
-                    fechaInicioInput = ""
-                    fechaFinInput = ""
+                    fechaInicioInput.value = ""
+                    fechaFinInput.value = ""
                     viewModel.onFechaRangoCambiado("", "")
                 }
             )

@@ -82,7 +82,8 @@ class RegistroExamenViewModelTest {
     @Test
     fun `al escribir en un campo se borra su mensaje de error`() = runTest(dispatcher) {
         // Dado: un formulario vacío que ya mostró errores
-        val vm = RegistroExamenViewModel(mockk(relaxed = true))
+        val repo = mockk<ExamenRepository>(relaxed = true)
+        val vm = RegistroExamenViewModel(repo)
         vm.guardar()
         assertNotNull(vm.form.value.nombreError)
 
@@ -96,7 +97,8 @@ class RegistroExamenViewModelTest {
     @Test
     fun `limpiarFormulario deja todo en blanco y el estado inactivo`() = runTest(dispatcher) {
         // Dado: un formulario con datos
-        val vm = RegistroExamenViewModel(mockk(relaxed = true))
+        val repo = mockk<ExamenRepository>(relaxed = true)
+        val vm = RegistroExamenViewModel(repo)
         vm.onNombreChange("Ana")
         vm.onRutChange("12345678-5")
 

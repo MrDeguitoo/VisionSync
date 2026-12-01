@@ -10,9 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,11 +44,35 @@ fun EstadoConexion(modifier: Modifier = Modifier) {
 /** Versión sin estado: sirve para @Preview y pruebas. */
 @Composable
 fun EstadoConexionPill(syncState: SyncState, modifier: Modifier = Modifier) {
-    val (color, texto, descripcion, conectado) = when (syncState) {
-        is SyncState.Sincronizado -> MaterialTheme.colorScheme.tertiary to "Sincronizado" to "Estado de conexión: sincronizado" to true
-        is SyncState.Pendiente -> MaterialTheme.colorScheme.tertiary to "Sincronización pendiente (${syncState.count})" to "Estado de conexión: sincronización pendiente (${syncState.count})" to true
-        is SyncState.Error -> MaterialTheme.colorScheme.error to "Error: ${syncState.mensaje}" to "Estado de conexión: error - ${syncState.mensaje}" to false
-        SyncState.Offline -> MaterialTheme.colorScheme.error to "Modo offline" to "Estado de conexión: sin conexión, trabajando sin internet" to false
+    val color: Color
+    val texto: String
+    val descripcion: String
+    val conectado: Boolean
+    when (syncState) {
+        is SyncState.Sincronizado -> {
+            color = MaterialTheme.colorScheme.tertiary
+            texto = "Sincronizado"
+            descripcion = "Estado de conexión: sincronizado"
+            conectado = true
+        }
+        is SyncState.Pendiente -> {
+            color = MaterialTheme.colorScheme.tertiary
+            texto = "Sincronización pendiente (${syncState.count})"
+            descripcion = "Estado de conexión: sincronización pendiente (${syncState.count})"
+            conectado = true
+        }
+        is SyncState.Error -> {
+            color = MaterialTheme.colorScheme.error
+            texto = "Error: ${syncState.mensaje}"
+            descripcion = "Estado de conexión: error - ${syncState.mensaje}"
+            conectado = false
+        }
+        SyncState.Offline -> {
+            color = MaterialTheme.colorScheme.error
+            texto = "Modo offline"
+            descripcion = "Estado de conexión: sin conexión, trabajando sin internet"
+            conectado = false
+        }
     }
 
     Row(
@@ -55,7 +81,6 @@ fun EstadoConexionPill(syncState: SyncState, modifier: Modifier = Modifier) {
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = descripcion
-                // Anuncia el cambio sin interrumpir lo que TalkBack está leyendo
                 liveRegion = LiveRegionMode.Polite
             },
         verticalAlignment = Alignment.CenterVertically

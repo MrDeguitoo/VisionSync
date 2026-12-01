@@ -45,5 +45,6 @@ data class ConsultaEntity(
         const val ACCION_OBSERVADO = "OBSERVADO"
         const val ACCION_ACTUALIZADO = "ACTUALIZADO"
         const val ACCION_ELIMINADO = "ELIMINADO"
+        const val ACCION_VISUALIZAR = "VISUALIZAR"
     }
 }

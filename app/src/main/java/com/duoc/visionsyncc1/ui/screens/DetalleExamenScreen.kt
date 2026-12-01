@@ -105,12 +105,12 @@ fun DetalleExamenScreen(
                             InfoRow("Fecha", e.fecha)
                             InfoRow("Ojo Evaluado", e.ojoEvaluado)
                             InfoRow("Sucursal", e.sucursal)
-                            InfoRow("Profesional Responsable", e.profesionalNombre.ifBlank { "No asignado" })
-                            e.fechaEntrega?.let {
-                                InfoRow("Fecha Entrega", it)
+                            InfoRow("Profesional Responsable", e.profesional.ifBlank { "No asignado" })
+                            e.fechaValidacion?.takeIf { it.isNotBlank() }?.let {
+                                InfoRow("Fecha Validación", it)
                             }
-                            e.comentariosRevision?.takeIf { it.isNotBlank() }?.let {
-                                InfoRow("Comentarios de Revisión", it)
+                            e.comentarioValidacion?.takeIf { it.isNotBlank() }?.let {
+                                InfoRow("Comentarios de Validación", it)
                             }
                             e.archivoUri?.let { uri ->
                                 val esPdf = uri.lowercase().endsWith(".pdf")
@@ -355,9 +355,9 @@ private fun AccionesEstadoExamen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (examen.comentariosRevision.isNotBlank()) {
+                    if (examen.comentarioValidacion.isNotBlank()) {
                         Text(
-                            text = "Comentarios de revisión: ${examen.comentariosRevision}",
+                            text = "Comentarios de validación: ${examen.comentarioValidacion}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
