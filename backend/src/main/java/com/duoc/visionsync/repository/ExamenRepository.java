@@ -28,8 +28,16 @@ public interface ExamenRepository extends JpaRepository<Examen, Long> {
             @Param("estado") EstadoExamen estado
     );
 
-    List<Examen> findByPacienteId(Long pacienteId);
+    List<Examen> findByPacienteIdOrderByFechaHoraDesc(Long pacienteId);
 
     @Query("SELECT e FROM Examen e JOIN FETCH e.paciente WHERE e.id = :id")
     Optional<Examen> findByIdWithPaciente(@Param("id") Long id);
+
+    @Query("""
+        SELECT e FROM Examen e
+        JOIN FETCH e.paciente p
+        WHERE e.actualizadoEn >= :desde
+        ORDER BY e.actualizadoEn DESC
+        """)
+    List<Examen> findActualizadosDesde(@Param("desde") LocalDateTime desde);
 }

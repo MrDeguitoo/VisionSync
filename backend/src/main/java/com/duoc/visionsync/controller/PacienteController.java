@@ -1,13 +1,17 @@
 package com.duoc.visionsync.controller;
 
+import com.duoc.visionsync.model.dto.ExamenDto;
 import com.duoc.visionsync.model.dto.PacienteDto;
+import com.duoc.visionsync.service.ExamenService;
 import com.duoc.visionsync.service.PacienteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +23,7 @@ import java.util.List;
 public class PacienteController {
 
     private final PacienteService pacienteService;
+    private final ExamenService examenService;
 
     @GetMapping
     @Operation(summary = "Listar pacientes")
@@ -34,6 +39,13 @@ public class PacienteController {
         return pacienteService.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/historial")
+    @Operation(summary = "Historial de exámenes del paciente ordenado por fecha descendente")
+    @PreAuthorize("hasAnyRole('ADMINISTRADOR','TECNOLOGO','MEDICO','PACIENTE')")
+    public ResponseEntity<List<ExamenDto.Response>> historial(@PathVariable Long id, Authentication auth, HttpServletRequest request) {
+        return ResponseEntity.ok(examenService.historialPaciente(id, auth, request));
     }
 
     @PostMapping

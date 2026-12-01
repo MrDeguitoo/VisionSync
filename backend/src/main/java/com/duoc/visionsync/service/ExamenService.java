@@ -3,9 +3,12 @@ package com.duoc.visionsync.service;
 import com.duoc.visionsync.model.dto.ExamenDto;
 import com.duoc.visionsync.model.entity.Examen;
 import com.duoc.visionsync.model.entity.Paciente;
+import com.duoc.visionsync.model.entity.TipoInforme;
 import com.duoc.visionsync.model.enums.EstadoExamen;
 import com.duoc.visionsync.repository.ExamenRepository;
 import com.duoc.visionsync.repository.PacienteRepository;
+import com.duoc.visionsync.repository.TipoInformeRepository;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -21,17 +24,27 @@ public class ExamenService {
 
     private final ExamenRepository examenRepository;
     private final PacienteRepository pacienteRepository;
+    private final TipoInformeRepository tipoInformeRepository;
 
     @Transactional(readOnly = true)
-    public List<ExamenDto.Response> listar(String texto, String tipo, String estado, Authentication auth) {
-        Long pacienteId = getPacienteIdFromAuth(auth);
+    public List<ExamenDto.Response> listar(String texto, String tipo, String estado, String actualizadoDesde, Authentication auth, HttpServletRequest request) {
+        Long pacienteId = getPacienteIdFromAuth(request);
         String rol = auth != null ? auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "") : null;
 
         EstadoExamen estadoEnum = estado != null ? EstadoExamen.valueOf(estado) : null;
 
         List<Examen> examenes;
-        if ("PACIENTE".equals(rol) && pacienteId != null) {
-            examenes = examenRepository.findByPacienteId(pacienteId);
+        if (actualizadoDesde != null) {
+            LocalDateTime desde = LocalDateTime.parse(actualizadoDesde);
+            examenes = examenRepository.findActualizadosDesde(desde);
+            // Filtrar por paciente si es PACIENTE
+            if ("PACIENTE".equals(rol) && pacienteId != null) {
+                examenes = examenes.stream()
+                        .filter(e -> e.getPaciente().getId().equals(pacienteId))
+                        .toList();
+            }
+        } else if ("PACIENTE".equals(rol) && pacienteId != null) {
+            examenes = examenRepository.findByPacienteIdOrderByFechaHoraDesc(pacienteId);
         } else {
             examenes = examenRepository.findWithFilters(texto, tipo, estadoEnum);
         }
@@ -40,8 +53,19 @@ public class ExamenService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ExamenDto.Response> buscarPorId(Long id) {
-        return examenRepository.findByIdWithPaciente(id).map(this::toResponse);
+    public Optional<ExamenDto.Response> buscarPorId(Long id, Authentication auth, HttpServletRequest request) {
+        return examenRepository.findByIdWithPaciente(id)
+                .map(e -> {
+                    checkPacienteAccess(e, auth, request);
+                    return toResponse(e);
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExamenDto.Response> historialPaciente(Long pacienteId, Authentication auth, HttpServletRequest request) {
+        checkPacienteAccess(pacienteId, auth, request);
+        return examenRepository.findByPacienteIdOrderByFechaHoraDesc(pacienteId)
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -49,15 +73,24 @@ public class ExamenService {
         Paciente paciente = pacienteRepository.findById(request.getPacienteId())
                 .orElseThrow(() -> new IllegalArgumentException("Paciente no encontrado: " + request.getPacienteId()));
 
+        TipoInforme tipoInforme = null;
+        if (request.getTipoInformeId() != null) {
+            tipoInforme = tipoInformeRepository.findById(request.getTipoInformeId())
+                    .orElseThrow(() -> new IllegalArgumentException("Tipo de informe no encontrado: " + request.getTipoInformeId()));
+        }
+
         Examen examen = Examen.builder()
                 .paciente(paciente)
                 .tipo(request.getTipo())
+                .tipoInforme(tipoInforme)
                 .ojo(request.getOjo() != null ? com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()) : null)
                 .profesional(request.getProfesional())
                 .sucursal(request.getSucursal())
                 .fechaHora(request.getFechaHora() != null ? request.getFechaHora() : LocalDateTime.now())
                 .estado(EstadoExamen.PENDIENTE)
                 .observaciones(request.getObservaciones() != null ? request.getObservaciones() : "")
+                .datosInforme(request.getDatosInforme())
+                .resultadoResumen(request.getResultadoResumen())
                 .build();
 
         return toResponse(examenRepository.save(examen));
@@ -69,6 +102,9 @@ public class ExamenService {
                 .orElseThrow(() -> new IllegalArgumentException("Examen no encontrado: " + id));
 
         String rol = auth != null ? auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "") : null;
+        String email = auth != null ? auth.getName() : null;
+
+        EstadoExamen estadoAnterior = examen.getEstado();
 
         if ("TECNOLOGO".equals(rol)) {
             // Tecnólogo puede editar todo
@@ -78,6 +114,11 @@ public class ExamenService {
                 examen.setPaciente(paciente);
             }
             if (request.getTipo() != null) examen.setTipo(request.getTipo());
+            if (request.getTipoInformeId() != null) {
+                TipoInforme tipoInforme = tipoInformeRepository.findById(request.getTipoInformeId())
+                        .orElseThrow(() -> new IllegalArgumentException("Tipo de informe no encontrado: " + request.getTipoInformeId()));
+                examen.setTipoInforme(tipoInforme);
+            }
             if (request.getOjo() != null) examen.setOjo(com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()));
             if (request.getProfesional() != null) examen.setProfesional(request.getProfesional());
             if (request.getSucursal() != null) examen.setSucursal(request.getSucursal());
@@ -87,6 +128,15 @@ public class ExamenService {
         // Médico y Tecnólogo pueden cambiar estado y observaciones
         if (request.getEstado() != null) examen.setEstado(EstadoExamen.valueOf(request.getEstado()));
         if (request.getObservaciones() != null) examen.setObservaciones(request.getObservaciones());
+
+        // Nuevos campos para Médico y Tecnólogo
+        if (request.getDatosInforme() != null) examen.setDatosInforme(request.getDatosInforme());
+        if (request.getResultadoResumen() != null) examen.setResultadoResumen(request.getResultadoResumen());
+
+        // Si cambia el estado, registrar actualizadoPor
+        if (!estadoAnterior.equals(examen.getEstado()) && email != null) {
+            examen.setActualizadoPor(email);
+        }
 
         return toResponse(examenRepository.save(examen));
     }
@@ -108,25 +158,57 @@ public class ExamenService {
     }
 
     private ExamenDto.Response toResponse(Examen e) {
+        ExamenDto.TipoInformeResumen tipoInformeResumen = null;
+        if (e.getTipoInforme() != null) {
+            tipoInformeResumen = ExamenDto.TipoInformeResumen.builder()
+                    .id(e.getTipoInforme().getId())
+                    .nombre(e.getTipoInforme().getNombre())
+                    .build();
+        }
+
         return ExamenDto.Response.builder()
                 .id(e.getId())
                 .pacienteId(e.getPaciente().getId())
                 .pacienteNombre(e.getPaciente().getNombre())
                 .pacienteRut(e.getPaciente().getRut())
                 .tipo(e.getTipo())
+                .tipoInforme(tipoInformeResumen)
                 .ojo(e.getOjo() != null ? e.getOjo().name() : null)
                 .profesional(e.getProfesional())
                 .sucursal(e.getSucursal())
                 .fechaHora(e.getFechaHora())
                 .estado(e.getEstado().name())
                 .observaciones(e.getObservaciones())
+                .datosInforme(e.getDatosInforme())
+                .resultadoResumen(e.getResultadoResumen())
                 .documentoId(e.getDocumentoId())
                 .actualizadoEn(e.getActualizadoEn())
+                .actualizadoPor(e.getActualizadoPor())
                 .build();
     }
 
-    private Long getPacienteIdFromAuth(Authentication auth) {
+    private Long getPacienteIdFromAuth(HttpServletRequest request) {
+        if (request == null) return null;
+        return (Long) request.getAttribute("pacienteId");
+    }
+
+    private String getRolFromAuth(Authentication auth) {
         if (auth == null) return null;
-        return (Long) auth.getDetails(); // Not used, we use request attribute
+        return auth.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+    }
+
+    private void checkPacienteAccess(Long targetPacienteId, Authentication auth, HttpServletRequest request) {
+        String rol = getRolFromAuth(auth);
+        Long authPacienteId = getPacienteIdFromAuth(request);
+
+        if ("PACIENTE".equals(rol)) {
+            if (authPacienteId == null || !authPacienteId.equals(targetPacienteId)) {
+                throw new org.springframework.security.access.AccessDeniedException("No tiene permiso para acceder a este recurso");
+            }
+        }
+    }
+
+    private void checkPacienteAccess(Examen examen, Authentication auth, HttpServletRequest request) {
+        checkPacienteAccess(examen.getPaciente().getId(), auth, request);
     }
 }

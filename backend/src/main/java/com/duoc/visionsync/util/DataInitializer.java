@@ -30,6 +30,7 @@ public class DataInitializer implements CommandLineRunner {
     private final PacienteRepository pacienteRepository;
     private final ExamenRepository examenRepository;
     private final DocumentoRepository documentoRepository;
+    private final TipoInformeRepository tipoInformeRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${app.uploads.dir}")
@@ -42,7 +43,18 @@ public class DataInitializer implements CommandLineRunner {
             return; // Ya hay datos, no inicializar
         }
 
-        // 1. Usuarios semilla
+        // 1. Tipos de informe semilla (6 tipos)
+        List<TipoInforme> tiposInforme = List.of(
+                TipoInforme.builder().nombre("Agudeza visual").descripcion("Evaluación de la agudeza visual con y sin corrección").build(),
+                TipoInforme.builder().nombre("Tonometría").descripcion("Medición de la presión intraocular").build(),
+                TipoInforme.builder().nombre("Campimetría").descripcion("Estudio del campo visual").build(),
+                TipoInforme.builder().nombre("Topografía corneal").descripcion("Mapa topográfico de la córnea").build(),
+                TipoInforme.builder().nombre("Retinografía").descripcion("Fotografía del fondo de ojo").build(),
+                TipoInforme.builder().nombre("Informe clínico general").descripcion("Informe oftalmológico general").build()
+        );
+        tipoInformeRepository.saveAll(tiposInforme);
+
+        // 2. Usuarios semilla
         Usuario administrador = Usuario.builder()
                 .email("admin@visionsync.test")
                 .passwordHash(passwordEncoder.encode("demo1234"))
@@ -96,7 +108,7 @@ public class DataInitializer implements CommandLineRunner {
 
         usuarioRepository.saveAll(List.of(administrador, tecnologo, medico, pacienteUser));
 
-        // 2. Exámenes de prueba
+        // 3. Exámenes de prueba
         var examenes = List.of(
                 Examen.builder()
                         .paciente(paciente1)
