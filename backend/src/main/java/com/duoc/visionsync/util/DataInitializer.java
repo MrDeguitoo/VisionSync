@@ -39,6 +39,7 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (usuarioRepository.count() > 0) {
+            crearUsuariosPantallaLogin();
             return; // Ya hay datos, no inicializar
         }
 
@@ -147,6 +148,39 @@ public class DataInitializer implements CommandLineRunner {
 
         // 3. Documentos sintéticos
         crearDocumentosSinteticos(examenes);
+
+        // 4. Usuarios que muestra la pantalla de login de la app
+        crearUsuariosPantallaLogin();
+    }
+
+    /**
+     * Usuarios de prueba que lista la pantalla de login de la app (contraseña 123456).
+     * Se agregan también sobre una base que ya tiene datos, sin duplicar.
+     */
+    private void crearUsuariosPantallaLogin() {
+        // El usuario paciente necesita su ficha: sin pacienteId el backend le mostraría todos los exámenes
+        Paciente pedro = pacienteRepository.findByRut("44444444-4")
+                .orElseGet(() -> pacienteRepository.save(Paciente.builder()
+                        .rut("44444444-4")
+                        .nombre("Pedro Pérez")
+                        .fechaNacimiento(LocalDate.of(1985, 1, 20))
+                        .build()));
+
+        crearUsuarioSiNoExiste("jduarte@gmail.com", "José Duarte", Rol.TECNOLOGO, null);
+        crearUsuarioSiNoExiste("mgarcia@gmail.com", "María García", Rol.MEDICO, null);
+        crearUsuarioSiNoExiste("pperez@gmail.com", "Pedro Pérez", Rol.PACIENTE, pedro.getId());
+        crearUsuarioSiNoExiste("aadmin@gmail.com", "Administrador", Rol.ADMINISTRADOR, null);
+    }
+
+    private void crearUsuarioSiNoExiste(String email, String nombre, Rol rol, Long pacienteId) {
+        if (usuarioRepository.findByEmail(email).isPresent()) return;
+        usuarioRepository.save(Usuario.builder()
+                .email(email)
+                .passwordHash(passwordEncoder.encode("123456"))
+                .nombre(nombre)
+                .rol(rol)
+                .pacienteId(pacienteId)
+                .build());
     }
 
     private void crearDocumentosSinteticos(List<Examen> examenes) {
