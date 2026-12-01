@@ -39,12 +39,12 @@ fun AdminUsuariosScreen(
 ) {
     val usuarios by viewModel.usuarios.collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
-    var showDialog by mutableStateOf(false)
-    var editingUser by mutableStateOf<UserEntity?>(null)
-    var email by mutableStateOf("")
-    var nombre by mutableStateOf("")
-    var rol by mutableStateOf("TECNOLOGO")
-    var password by mutableStateOf("")
+    var showDialog by remember { mutableStateOf(false) }
+    var editingUser by remember { mutableStateOf<UserEntity?>(null) }
+    var email by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf("") }
+    var rol by remember { mutableStateOf("TECNOLOGO") }
+    var password by remember { mutableStateOf("") }
 
     val roles = listOf("TECNOLOGO", "MEDICO", "PACIENTE", "ADMINISTRADOR")
 
@@ -247,20 +247,19 @@ private fun UserDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var emailText by remember { mutableStateOf(email) }
-    var nombreText by remember { mutableStateOf(nombre) }
-    var rolText by remember { mutableStateOf(rol) }
-    var passwordText by remember { mutableStateOf(password) }
+    var emailText by remember(email, isEditing) { mutableStateOf(email) }
+    var nombreText by remember(nombre, isEditing) { mutableStateOf(nombre) }
+    var rolText by remember(rol, isEditing) { mutableStateOf(rol) }
+    var passwordText by remember(password, isEditing) { mutableStateOf(password) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                TextField(
+                OutlinedTextField(
                     value = emailText,
                     onValueChange = { emailText = it; onEmailChange(it) },
                     label = { Text("Email") },
@@ -268,7 +267,7 @@ private fun UserDialog(
                     singleLine = true,
                     enabled = !isEditing
                 )
-                TextField(
+                OutlinedTextField(
                     value = nombreText,
                     onValueChange = { nombreText = it; onNombreChange(it) },
                     label = { Text("Nombre") },
@@ -281,11 +280,13 @@ private fun UserDialog(
                     onExpandedChange = { expanded = it },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    TextField(
+                    OutlinedTextField(
                         value = rolText,
                         onValueChange = { rolText = it; onRolChange(it) },
                         label = { Text("Rol") },
-                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                         trailingIcon = {
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
                         },
@@ -305,7 +306,7 @@ private fun UserDialog(
                     }
                 }
                 if (!isEditing) {
-                    TextField(
+                    OutlinedTextField(
                         value = passwordText,
                         onValueChange = { passwordText = it; onPasswordChange(it) },
                         label = { Text("Contraseña") },

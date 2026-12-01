@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -27,12 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.duoc.visionsyncc1.model.ExamenEntity
+import com.duoc.visionsyncc1.ui.components.EstadoConexion
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import com.duoc.visionsyncc1.viewmodel.DashTecnologoViewModel
 
@@ -52,6 +51,7 @@ fun DashTecnologoScreen(
             TopAppBar(
                 title = { Text("Panel del Tecnólogo", modifier = Modifier.semantics { heading() }) },
                 actions = {
+                    EstadoConexion()
                     TextButton(
                         onClick = onCerrarSesion,
                         modifier = Modifier.semantics { contentDescription = "Salir de la sesión" }
@@ -68,12 +68,12 @@ fun DashTecnologoScreen(
                 .padding(20.dp)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Tarjeta informativa institucional
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -93,9 +93,6 @@ fun DashTecnologoScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Botón principal de acción
             Button(
                 onClick = onNuevoExamen,
                 modifier = Modifier
@@ -106,9 +103,6 @@ fun DashTecnologoScreen(
                 Text("+ Registrar Nuevo Examen", style = MaterialTheme.typography.titleMedium)
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Botón gestionar pacientes
             OutlinedButton(
                 onClick = onGestionarPacientes,
                 modifier = Modifier
@@ -119,7 +113,6 @@ fun DashTecnologoScreen(
                 Text("Gestionar Pacientes", style = MaterialTheme.typography.titleMedium)
             }
 
-            // Botón Ver FHIR
             OutlinedButton(
                 onClick = onVerFhir,
                 modifier = Modifier
@@ -127,20 +120,19 @@ fun DashTecnologoScreen(
                     .heightIn(min = 54.dp)
                     .semantics { contentDescription = "Ver pacientes FHIR" }
             ) {
-                Text("Ver Pacientes FHIR", style = MaterialTheme.typography.titleMedium)
+                Text("Ver Pacientes FHIR (API Externa)", style = MaterialTheme.typography.titleMedium)
             }
 
-            // Actividad reciente (conectado a Room)
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
-                        text = "Actividad reciente",
+                        text = "Actividad reciente (${listaExamenes.size})",
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
                     if (listaExamenes.isEmpty()) {
                         Text(
                             text = "Aún no se han registrado exámenes.",
@@ -148,13 +140,8 @@ fun DashTecnologoScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            items(listaExamenes) { examen ->
-                                ExamenItemCard(examen = examen)
-                            }
+                        listaExamenes.forEach { examen ->
+                            ExamenItemCard(examen = examen)
                         }
                     }
                 }
@@ -168,18 +155,20 @@ fun ExamenItemCard(examen: ExamenEntity) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = examen.pacienteNombre,
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "RUT: ${examen.pacienteRut} | Tipo: ${examen.tipoExamen}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = "Fecha: ${examen.fecha} | Estado: ${examen.estado}",

@@ -7,9 +7,12 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +33,10 @@ fun AdminDatosPruebaScreen(
     onVolver: () -> Unit,
     viewModel: AdminViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
-    var cantidad by mutableStateOf("20")
-    var generando by mutableStateOf(false)
-    var mensaje by mutableStateOf<String?>(null)
-    var tipoError by mutableStateOf(false)
+    var cantidad by remember { mutableStateOf("20") }
+    var generando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf<String?>(null) }
+    var tipoError by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -51,13 +54,15 @@ fun AdminDatosPruebaScreen(
             modifier = Modifier
                 .padding(padding)
                 .padding(20.dp)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Tarjeta informativa
             Card(
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -68,7 +73,7 @@ fun AdminDatosPruebaScreen(
                         Icon(
                             imageVector = Icons.Default.Science,
                             contentDescription = "Info",
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(

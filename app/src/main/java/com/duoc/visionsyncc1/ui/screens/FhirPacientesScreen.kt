@@ -109,7 +109,7 @@ private fun BannerInfo() {
             Icon(
                 imageVector = Icons.Default.Cloud,
                 contentDescription = "Fuente externa",
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column {

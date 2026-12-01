@@ -37,6 +37,10 @@ fun PacientesPruebaScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
+    LaunchedEffect(Unit) {
+        viewModel.cargarPacientes()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(

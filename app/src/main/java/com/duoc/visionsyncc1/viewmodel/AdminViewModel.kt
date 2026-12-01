@@ -103,11 +103,23 @@ class AdminViewModel(
         }
     }
 
-    suspend fun crearUsuario(usuario: UserEntity) = userRepository.guardar(usuario)
+    suspend fun crearUsuario(usuario: UserEntity) {
+        userRepository.guardar(usuario)
+        cargarUsuarios()
+        cargarDashboardStats()
+    }
 
-    suspend fun actualizarUsuario(usuario: UserEntity) = userRepository.actualizar(usuario)
+    suspend fun actualizarUsuario(usuario: UserEntity) {
+        userRepository.actualizar(usuario)
+        cargarUsuarios()
+        cargarDashboardStats()
+    }
 
-    suspend fun eliminarUsuario(id: Int) = userRepository.eliminar(id)
+    suspend fun eliminarUsuario(id: Int) {
+        userRepository.eliminar(id)
+        cargarUsuarios()
+        cargarDashboardStats()
+    }
 
     // Sucursales y profesionales para catálogo
     private val _sucursales = MutableStateFlow<List<String>>(emptyList())
@@ -121,6 +133,40 @@ class AdminViewModel(
             _sucursales.value = examenRepository.obtenerSucursales()
             _profesionales.value = examenRepository.obtenerProfesionales()
         }
+    }
+
+    fun guardarSucursal(actual: String?, nueva: String) {
+        val limpia = nueva.trim()
+        if (limpia.isBlank()) return
+        val lista = _sucursales.value.toMutableList()
+        if (actual != null) {
+            val idx = lista.indexOf(actual)
+            if (idx >= 0) lista[idx] = limpia else lista.add(limpia)
+        } else if (!lista.contains(limpia)) {
+            lista.add(limpia)
+        }
+        _sucursales.value = lista
+    }
+
+    fun eliminarSucursal(nombre: String) {
+        _sucursales.value = _sucursales.value.filterNot { it == nombre }
+    }
+
+    fun guardarProfesional(actual: String?, nuevo: String) {
+        val limpio = nuevo.trim()
+        if (limpio.isBlank()) return
+        val lista = _profesionales.value.toMutableList()
+        if (actual != null) {
+            val idx = lista.indexOf(actual)
+            if (idx >= 0) lista[idx] = limpio else lista.add(limpio)
+        } else if (!lista.contains(limpio)) {
+            lista.add(limpio)
+        }
+        _profesionales.value = lista
+    }
+
+    fun eliminarProfesional(nombre: String) {
+        _profesionales.value = _profesionales.value.filterNot { it == nombre }
     }
 
     // Datos de prueba
@@ -188,6 +234,8 @@ class AdminViewModel(
                     examenRepository.guardar(examen)
                 }
 
+                cargarDashboardStats()
+                cargarSucursalesYProfesionales()
                 withContext(Dispatchers.Main) {
                     onResult("Se generaron $cantidad exámenes de prueba exitosamente", false)
                 }
@@ -204,6 +252,8 @@ class AdminViewModel(
             try {
                 val examenes = examenRepository.obtenerTodos()
                 examenes.forEach { examenRepository.eliminar(it) }
+                cargarDashboardStats()
+                cargarSucursalesYProfesionales()
                 withContext(Dispatchers.Main) {
                     onResult("Todos los datos de prueba han sido eliminados", false)
                 }

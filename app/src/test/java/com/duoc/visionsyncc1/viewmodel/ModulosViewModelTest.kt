@@ -146,6 +146,18 @@ class ModulosViewModelTest {
         coVerify { userRepo.guardar(u) }
         coVerify { userRepo.actualizar(u) }
         coVerify { userRepo.eliminar(1) }
+
+        vm.guardarSucursal(null, "Sucursal Sur")
+        vm.guardarSucursal("Sucursal Sur", "Sucursal Sur Editada")
+        assertTrue(vm.sucursales.first().contains("Sucursal Sur Editada"))
+        vm.eliminarSucursal("Sucursal Sur Editada")
+        assertFalse(vm.sucursales.first().contains("Sucursal Sur Editada"))
+
+        vm.guardarProfesional(null, "Dr. Nuevo")
+        vm.guardarProfesional("Dr. Nuevo", "Dr. Editado")
+        assertTrue(vm.profesionales.first().contains("Dr. Editado"))
+        vm.eliminarProfesional("Dr. Editado")
+        assertFalse(vm.profesionales.first().contains("Dr. Editado"))
     }
 
     @Test
