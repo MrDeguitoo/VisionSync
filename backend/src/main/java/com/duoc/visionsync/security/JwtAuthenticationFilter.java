@@ -1,5 +1,6 @@
 package com.duoc.visionsync.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,11 +37,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         final String token = authHeader.substring(7);
-        final String email = jwtUtil.extractEmail(token);
+        final String email;
+        final String rol;
+        final Long pacienteId;
+        try {
+            email = jwtUtil.extractEmail(token);
+            rol = jwtUtil.extractRol(token);
+            pacienteId = jwtUtil.extractPacienteId(token);
+        } catch (JwtException | IllegalArgumentException e) {
+            // Token vencido, mal firmado o corrupto: se trata como petición sin autenticar
+            // (así /api/auth/login sigue funcionando aunque la app envíe un token viejo).
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            String rol = jwtUtil.extractRol(token);
-            Long pacienteId = jwtUtil.extractPacienteId(token);
 
             var authorities = Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + rol));
 

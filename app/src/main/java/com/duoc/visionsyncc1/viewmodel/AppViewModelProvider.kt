@@ -31,7 +31,11 @@ object AppViewModelProvider {
             RegistroExamenViewModel(visionSyncApp().examenRepository)
         }
         initializer {
-            LoginViewModel(visionSyncApp().authRepository)
+            val app = visionSyncApp()
+            LoginViewModel(
+                authRepository = app.authRepository,
+                onSesionIniciada = { app.sincronizarAhora() }
+            )
         }
         initializer {
             FhirViewModel(visionSyncApp().fhirRepository)

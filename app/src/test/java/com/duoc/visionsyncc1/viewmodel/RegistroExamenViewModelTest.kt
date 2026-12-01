@@ -61,11 +61,15 @@ class RegistroExamenViewModelTest {
         // Dado: un repositorio que acepta guardar y un formulario completo
         val repo = mockk<ExamenRepository>()
         val capturado = slot<ExamenEntity>()
-        coEvery { repo.guardar(capture(capturado)) } just Runs
+        coEvery { repo.guardar(capture(capturado)) } returns Result.success(1L)
         val vm = RegistroExamenViewModel(repo)
         vm.onNombreChange("  Ana Pérez  ")
         vm.onRutChange("12345678-5")
         vm.onTipoChange("Campimetría")
+        vm.onOjoChange("OD")
+        vm.onProfesionalChange("Dr. Prueba")
+        vm.onSucursalChange("Sucursal Centro")
+        vm.onFechaChange("2026-12-01 10:00")
         vm.onArchivoSeleccionado("content://archivo/examen.pdf")
 
         // Cuando: se guarda y se deja correr la corrutina

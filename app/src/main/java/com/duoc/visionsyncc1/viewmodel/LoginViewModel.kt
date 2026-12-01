@@ -23,7 +23,8 @@ data class LoginUiState(
 )
 
 class LoginViewModel(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val onSesionIniciada: () -> Unit = {}
 ) : ViewModel() {
 
     private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -85,6 +86,8 @@ class LoginViewModel(
                         errorGeneral = null
                     )
                 }
+                // Ya hay token: sincronizar exámenes con el servidor
+                onSesionIniciada()
             }.onFailure { e ->
                 _uiState.update {
                     it.copy(

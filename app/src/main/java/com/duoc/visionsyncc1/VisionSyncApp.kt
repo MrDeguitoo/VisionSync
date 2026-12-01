@@ -95,10 +95,24 @@ class VisionSyncApp : Application() {
                     syncStateManager.setOnline(conectado)
                     if (conectado) {
                         // Al reconectar: sincronizar pendientes y refrescar
-                        examenRepository.sincronizarPendientes()
-                        examenRepository.refrescar()
+                        sincronizarConServidor()
                     }
                 }
+        }
+    }
+
+    /**
+     * Sincroniza al iniciar sesión. Al abrir la app todavía no hay token válido,
+     * así que el refresco inicial falla (403) y el error quedaba fijo en pantalla.
+     */
+    fun sincronizarAhora() {
+        CoroutineScope(Dispatchers.IO).launch { sincronizarConServidor() }
+    }
+
+    private suspend fun sincronizarConServidor() {
+        runCatching {
+            examenRepository.sincronizarPendientes()
+            examenRepository.refrescar()
         }
     }
 

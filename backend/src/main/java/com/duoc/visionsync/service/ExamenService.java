@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -125,8 +127,15 @@ public class ExamenService {
                 .build();
     }
 
+    /**
+     * El JwtAuthenticationFilter guarda el pacienteId del token como atributo del request
+     * (auth.getDetails() contiene WebAuthenticationDetails, no el pacienteId).
+     */
     private Long getPacienteIdFromAuth(Authentication auth) {
         if (auth == null) return null;
-        return (Long) auth.getDetails(); // Not used, we use request attribute
+        RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
+        if (attrs == null) return null;
+        Object pacienteId = attrs.getAttribute("pacienteId", RequestAttributes.SCOPE_REQUEST);
+        return pacienteId instanceof Number n ? n.longValue() : null;
     }
 }
