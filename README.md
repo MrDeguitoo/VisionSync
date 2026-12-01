@@ -295,7 +295,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 ## 15. Instalación y Firma Digital de la APK Release
 
-- **APK lista para instalar en teléfono Android físico:** [`releases/VisionSync-v2-release.apk`](releases/VisionSync-v2-release.apk) (`versionName = "1.1.0"`, `versionCode = 3`, Modo Demostración activo).
+- **APK lista para instalar en teléfono Android físico:** [`releases/VisionSync-v3-release.apk`](releases/VisionSync-v3-release.apk) (`versionName = "1.2.0"`, `versionCode = 4`, Modo Demostración activo).
 - **Guía rápida para compañeros y evaluación:** ver [`docs/PROBAR_APP.md`](docs/PROBAR_APP.md) y [`docs/GUIA_DEFENSA_15_MIN.md`](docs/GUIA_DEFENSA_15_MIN.md).
 - **Ubicación del almacén de claves (`.jks`):** la llave privada `visionsync-release.jks` y `keystore.properties` **no se publican en el repositorio** por seguridad (están protegidas en `.gitignore`) y son resguardadas de forma privada fuera del repositorio por el equipo responsable. En la raíz se incluye `keystore.properties.example` y soporte por variables de entorno (`KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
 - **Comandos de generación y verificación de firma:**

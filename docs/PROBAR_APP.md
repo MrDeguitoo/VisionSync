@@ -2,7 +2,7 @@
 
 ## Opción A · Instalar la APK en un teléfono Android (la más fácil)
 
-La APK firmada (v2 · 1.1.0, Modo Demostración completo) está en [`releases/VisionSync-v2-release.apk`](../releases/VisionSync-v2-release.apk).
+La APK firmada (v3 · 1.2.0, Modo Demostración completo) está en [`releases/VisionSync-v3-release.apk`](../releases/VisionSync-v3-release.apk).
 
 1. Descarga el archivo desde GitHub (botón **Download raw file**) y pásalo al teléfono (WhatsApp, Drive, cable USB).
 2. En el teléfono, abre el archivo. Si Android lo pide, permite **instalar apps de origen desconocido** para ese navegador o gestor de archivos.
@@ -11,7 +11,7 @@ La APK firmada (v2 · 1.1.0, Modo Demostración completo) está en [`releases/Vi
 Por cable USB, con depuración USB activada:
 
 ```powershell
-adb install -r releases\VisionSync-v2-release.apk
+adb install -r releases\VisionSync-v3-release.apk
 ```
 
 ## Opción B · Ejecutar desde Android Studio
