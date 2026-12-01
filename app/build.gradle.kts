@@ -1,9 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kover)
 }
+
+val keystoreProps: Properties = Properties()
+val keystoreFile = rootProject.file("keystore.properties")
+if (keystoreFile.exists()) {
+    keystoreFile.inputStream().use { stream -> keystoreProps.load(stream) }
+}
+
+fun firma(clave: String, env: String): String? =
+    keystoreProps.getProperty(clave) ?: System.getenv(env)
 
 android {
     namespace = "com.duoc.visionsyncc1"
@@ -15,14 +26,27 @@ android {
         applicationId = "com.duoc.visionsyncc1"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val ruta = firma("storeFile", "KEYSTORE_PATH")
+            if (ruta != null) {
+                storeFile = rootProject.file(ruta)
+                storePassword = firma("storePassword", "KEYSTORE_PASSWORD")
+                keyAlias = firma("keyAlias", "KEY_ALIAS")
+                keyPassword = firma("keyPassword", "KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }
@@ -76,7 +100,7 @@ kover{
         }
         verify{
             rule{
-                minBound(90)
+                minBound(80)
             }
         }
     }

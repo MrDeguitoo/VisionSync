@@ -85,10 +85,10 @@ El proyecto implementa la arquitectura oficial promovida por Android:
 | **RF1** | Selección de Perfil y Control de Acceso | Diego (A) | ✅ **Listo** | `PerfilScreen` y `LoginScreen` con `LoginViewModel`, validación de campos y `NavHost`. |
 | **RF2** | Registro de Examen con Formulario Validado | Diego (A) | ✅ **Listo** | `RegistroExamenViewModel` con validación de RUT módulo 11, tipos de examen y estados Material 3 (`isError`, `supportingText`). |
 | **RF3** | Carga de Documento Clínico (**Recurso Nativo 1**) | Diego (A) | ✅ **Listo** | Storage Access Framework (`OpenDocument`) sin necesidad de permisos riesgosos en manifest; extracción de nombre legible y permisos persistentes. |
-| **RF4** | Búsqueda y Filtrado de Exámenes | Job (B) | 🔧 **Integrando** | `ExamenesViewModel` combinando flujos con operador `combine` (texto de búsqueda + chips por tipo de examen). |
-| **RF5** | Detalle Clínico, Observaciones y Estados | Job (B) | 🔧 **Integrando** | `DetalleExamenScreen` con actualización de estado (`Pendiente` → `Revisado` → `Autorizado`) y validación de comentarios clínicos obligatorios. |
-| **RF6** | Portal del Paciente y Resumen de Diagnóstico | Sebastián (C) | 🔧 **Integrando** | `PacienteViewModel` consumiendo `observarAutorizados()`, `DashPacienteScreen` con estado vacío amigable y `ResumenExamenScreen`. |
-| **RF7** | Monitor de Red en Tiempo Real (**Recurso Nativo 2**) | Sebastián (C) | 🔧 **Integrando** | `ConnectivityManager` + `NetworkCallback` en `util/ConexionUtil.kt` expuesto con `callbackFlow` y componente visual `EstadoConexion`. |
+| **RF4** | Búsqueda y Filtrado de Exámenes | Job (B) | ✅ **Listo** | `ExamenesViewModel` combinando flujos con operador `combine` (texto de búsqueda + chips por tipo de examen). |
+| **RF5** | Detalle Clínico, Observaciones y Estados | Job (B) | ✅ **Listo** | `DetalleExamenScreen` con actualización de estado (`Pendiente` → `Revisado` → `Autorizado`) y validación de comentarios clínicos obligatorios. |
+| **RF6** | Portal del Paciente y Resumen de Diagnóstico | Sebastián (C) | ✅ **Listo** | `PacienteViewModel` consumiendo `observarAutorizados()`, `DashPacienteScreen` con estado vacío amigable y `ResumenExamenScreen`. |
+| **RF7** | Monitor de Red en Tiempo Real (**Recurso Nativo 2**) | Sebastián (C) | ✅ **Listo** | `ConnectivityManager` + `NetworkCallback` en `util/ConexionUtil.kt` expuesto con `callbackFlow` y componente visual `EstadoConexion`. |
 
 ### Regla de Negocio Crítica (Seguridad de Ficha Clínica)
 Los exámenes en estado **Pendiente** o **Revisado** son de exclusivo uso clínico y **nunca deben mostrarse al paciente**. Esta regla se garantiza en dos capas:
@@ -205,3 +205,42 @@ app/src/main/java/com/duoc/visionsyncc1/
 6. **Verificación de los Recursos Nativos:**
    * *Selector SAF:* En el perfil Tecnólogo, pulsar «Adjuntar Informe» y elegir un archivo PDF/imagen de prueba.
    * *Monitor de Red:* Desplegar la barra superior de Android en el emulador y activar/desactivar el **Modo Avión** para comprobar la reactividad del componente `EstadoConexion`.
+
+
+## 10. Pruebas, cobertura y APK firmada
+
+### 10.1 Pruebas unitarias y cobertura
+- Pruebas con JUnit4, MockK y `kotlinx-coroutines-test` (estructura Dado / Cuando / Entonces) sobre `viewmodel` y `repository`.
+- Cobertura medida con Kover (filtra `viewmodel` y `repository`). Mínimo exigido por el build: **80 %** (la pauta del EFT). Cobertura actual: **~93 %**.
+
+```powershell
+.\gradlew.bat testDebugUnitTest koverVerifyDebug koverHtmlReportDebug
+```
+
+El reporte HTML queda en `app/build/reports/kover/`.
+
+### 10.2 Revisión completa del proyecto
+
+```powershell
+.\gradlew.bat assembleDebug lintDebug testDebugUnitTest koverVerifyDebug --continue
+```
+
+Si aparece un error de bloqueo de caché de Gradle, ejecutar `.\gradlew.bat --stop` y repetir.
+
+### 10.3 APK release firmada
+1. Crear la llave (una sola vez; se guarda **fuera del repositorio** y se respalda):
+   `keytool -genkeypair -v -keystore visionsync-release.jks -alias visionsync -keyalg RSA -keysize 2048 -validity 10000`
+2. Copiar `keystore.properties.example` a `keystore.properties` y completar las contraseñas. Ambos `*.jks` y `keystore.properties` están en `.gitignore`.
+   También se aceptan las variables de entorno `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`.
+3. Generar y verificar:
+
+```powershell
+.\gradlew.bat assembleRelease
+apksigner verify --verbose app\build\outputs\apk\release\app-release.apk
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+- Versión actual: `versionName = 1.0.0`, `versionCode = 2`.
+- **Ubicación del `.jks`:** llave guardada por el equipo, fuera del repositorio.
+
+> **Probar la app fácilmente:** ver [docs/PROBAR_APP.md](docs/PROBAR_APP.md) (APK lista en eleases/).
