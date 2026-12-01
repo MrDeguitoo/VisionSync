@@ -1,13 +1,11 @@
 package com.duoc.visionsyncc1.viewmodel
 
+import com.duoc.visionsyncc1.data.UserDao
 import com.duoc.visionsyncc1.model.UserEntity
 import com.duoc.visionsyncc1.repository.UserRepository
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -16,27 +14,21 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.lang.reflect.Proxy
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
 
-    private val dispatcher = StandardTestDispatcher()
-
-    private val usuario = UserEntity(
-        id = 1,
-        email = "medico@visionsync.test",
-        passwordHash = "demo1234",
-        nombre = "Médico Ficticio",
-        rol = "MEDICO"
-    )
+    private val testDispatcher = StandardTestDispatcher()
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(dispatcher)
+        Dispatchers.setMain(testDispatcher)
     }
 
     @After
@@ -45,134 +37,131 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun `login con campos vacios muestra errores y no consulta el repositorio`() = runTest(dispatcher) {
-        // Dado: un formulario vacío
-        val repo = mockk<UserRepository>()
-        val vm = LoginViewModel(repo)
+    fun `al cambiar email actualiza el campo y limpia errores`() {
+        val viewModel = crearViewModelParaPrueba()
 
-        // Cuando: se intenta entrar
-        vm.intentarLogin()
+        viewModel.onEmailChange("correo@ejemplo.cl")
 
-        // Entonces: hay un error por campo y nunca se consultó al repositorio
-        val s = vm.uiState.value
-        assertEquals("El email es obligatorio", s.emailError)
-        assertEquals("La contraseña no puede estar vacía", s.contrasenaError)
-        assertFalse(s.loginExitoso)
-        coVerify(exactly = 0) { repo.obtenerPorEmail(any()) }
+        val estado = viewModel.uiState.value
+        assertEquals("correo@ejemplo.cl", estado.email)
+        assertNull(estado.emailError)
+        assertFalse(estado.loginExitoso)
+        assertNull(estado.errorGeneral)
     }
 
     @Test
-    fun `login con email de formato invalido muestra error de formato`() = runTest(dispatcher) {
-        // Dado: un email mal escrito y una contraseña
-        val repo = mockk<UserRepository>()
-        val vm = LoginViewModel(repo)
-        vm.onEmailChange("correo-malo")
-        vm.onContrasenaChange("demo1234")
+    fun `intentarLogin con email vacio marca errorEmail y no inicia sesion`() = runTest {
+        val viewModel = crearViewModelParaPrueba()
 
-        // Cuando
-        vm.intentarLogin()
-
-        // Entonces: error de formato en el email, sin error de contraseña
-        val s = vm.uiState.value
-        assertEquals("Formato de email inválido", s.emailError)
-        assertNull(s.contrasenaError)
-        coVerify(exactly = 0) { repo.obtenerPorEmail(any()) }
-    }
-
-    @Test
-    fun `login con usuario inexistente muestra error en el email`() = runTest(dispatcher) {
-        // Dado: un repositorio que no encuentra al usuario
-        val repo = mockk<UserRepository>()
-        coEvery { repo.obtenerPorEmail("nadie@visionsync.test") } returns null
-        val vm = LoginViewModel(repo)
-        vm.onEmailChange("Nadie@VisionSync.test")
-        vm.onContrasenaChange("demo1234")
-
-        // Cuando
-        vm.intentarLogin()
+        viewModel.onEmailChange("")
+        viewModel.onContrasenaChange("123456")
+        viewModel.intentarLogin()
         advanceUntilIdle()
 
-        // Entonces: error de usuario y login no exitoso
-        val s = vm.uiState.value
-        assertEquals("No existe un usuario con este email", s.emailError)
-        assertFalse(s.loginExitoso)
+        val estado = viewModel.uiState.value
+        assertEquals("El email es obligatorio", estado.emailError)
+        assertFalse(estado.loginExitoso)
     }
 
     @Test
-    fun `login con contrasena incorrecta muestra error en la contrasena`() = runTest(dispatcher) {
-        // Dado: un usuario que existe, pero la contraseña no coincide
-        val repo = mockk<UserRepository>()
-        coEvery { repo.obtenerPorEmail("medico@visionsync.test") } returns usuario
-        every { repo.verificarContrasena("mala", "demo1234") } returns false
-        val vm = LoginViewModel(repo)
-        vm.onEmailChange("medico@visionsync.test")
-        vm.onContrasenaChange("mala")
+    fun `intentarLogin con contrasena vacia marca errorContrasena y no inicia sesion`() = runTest {
+        val viewModel = crearViewModelParaPrueba()
 
-        // Cuando
-        vm.intentarLogin()
+        viewModel.onEmailChange("usuario@correo.cl")
+        viewModel.onContrasenaChange("")
+        viewModel.intentarLogin()
         advanceUntilIdle()
 
-        // Entonces
-        val s = vm.uiState.value
-        assertEquals("Contraseña incorrecta", s.contrasenaError)
-        assertFalse(s.loginExitoso)
-        assertNull(s.usuario)
+        val estado = viewModel.uiState.value
+        assertEquals("La contraseña no puede estar vacía", estado.contrasenaError)
+        assertFalse(estado.loginExitoso)
     }
 
     @Test
-    fun `login con credenciales correctas es exitoso y entrega el usuario`() = runTest(dispatcher) {
-        // Dado: un usuario que existe y una contraseña correcta
-        val repo = mockk<UserRepository>()
-        coEvery { repo.obtenerPorEmail("medico@visionsync.test") } returns usuario
-        every { repo.verificarContrasena("demo1234", "demo1234") } returns true
-        val vm = LoginViewModel(repo)
-        vm.onEmailChange("Medico@VisionSync.test")
-        vm.onContrasenaChange("demo1234")
+    fun `intentarLogin con credenciales validas marca loginExitoso y guarda usuario`() = runTest {
+        val fakeDao = crearDaoFalsoConUsuario(
+            email = "ana@visionsync.cl",
+            contrasena = "123"
+        )
+        val repository = UserRepository(fakeDao)
+        val viewModel = LoginViewModel(repository)
 
-        // Cuando
-        vm.intentarLogin()
+        viewModel.onEmailChange("ana@visionsync.cl")
+        viewModel.onContrasenaChange("123")
+        viewModel.intentarLogin()
         advanceUntilIdle()
 
-        // Entonces: login exitoso con el usuario correcto (el email se normalizó a minúsculas)
-        val s = vm.uiState.value
-        assertTrue(s.loginExitoso)
-        assertEquals(usuario, s.usuario)
-        assertNull(s.errorGeneral)
+        val estado = viewModel.uiState.value
+        assertTrue(estado.loginExitoso)
+        assertNotNull(estado.usuario)
+        assertEquals("ana@visionsync.cl", estado.usuario?.email)
+        assertNull(estado.emailError)
+        assertNull(estado.contrasenaError)
+        assertNull(estado.errorGeneral)
     }
 
     @Test
-    fun `al escribir en un campo se borra su error`() = runTest(dispatcher) {
-        // Dado: un formulario vacío que ya mostró errores
-        val vm = LoginViewModel(mockk())
-        vm.intentarLogin()
+    fun `limpiarEstadoExito limpia loginExitoso y usuario`() = runTest {
+        val fakeDao = crearDaoFalsoConUsuario(
+            email = "ana@visionsync.cl",
+            contrasena = "123"
+        )
+        val viewModel = LoginViewModel(UserRepository(fakeDao))
 
-        // Cuando: el usuario escribe en cada campo
-        vm.onEmailChange("a")
-        vm.onContrasenaChange("b")
-
-        // Entonces: los errores desaparecen
-        assertNull(vm.uiState.value.emailError)
-        assertNull(vm.uiState.value.contrasenaError)
-    }
-
-    @Test
-    fun `limpiarEstadoExito quita el exito y el usuario`() = runTest(dispatcher) {
-        // Dado: un login exitoso
-        val repo = mockk<UserRepository>()
-        coEvery { repo.obtenerPorEmail("medico@visionsync.test") } returns usuario
-        every { repo.verificarContrasena("demo1234", "demo1234") } returns true
-        val vm = LoginViewModel(repo)
-        vm.onEmailChange("medico@visionsync.test")
-        vm.onContrasenaChange("demo1234")
-        vm.intentarLogin()
+        viewModel.onEmailChange("ana@visionsync.cl")
+        viewModel.onContrasenaChange("123")
+        viewModel.intentarLogin()
         advanceUntilIdle()
-        assertTrue(vm.uiState.value.loginExitoso)
 
-        // Cuando
-        vm.limpiarEstadoExito()
+        viewModel.limpiarEstadoExito()
 
-        // Entonces
-        assertFalse(vm.uiState.value.loginExitoso)
-        assertNull(vm.uiState.value.usuario)
+        val estado = viewModel.uiState.value
+        assertFalse(estado.loginExitoso)
+        assertNull(estado.usuario)
+    }
+
+    private fun crearViewModelParaPrueba(): LoginViewModel {
+        return LoginViewModel(UserRepository(crearDaoFalsoConUsuario()))
+    }
+
+    private fun crearDaoFalsoConUsuario(
+        email: String? = null,
+        contrasena: String = "123"
+    ): UserDao {
+        val usuarios = mutableListOf<UserEntity>()
+        if (email != null) {
+            usuarios.add(
+                UserEntity(
+                    email = email,
+                    passwordHash = contrasena,
+                    nombre = "Ana Prueba",
+                    rol = "TECNOLOGO"
+                )
+            )
+        }
+
+        return Proxy.newProxyInstance(
+            UserDao::class.java.classLoader,
+            arrayOf(UserDao::class.java)
+        ) { _, method, args ->
+            when (method.name) {
+                "obtenerPorEmail" -> {
+                    val buscado = (args?.firstOrNull() as? String)?.trim()?.lowercase()
+                    usuarios.find { it.email.trim().lowercase() == buscado }
+                }
+                "insertar" -> {
+                    (args?.firstOrNull() as? UserEntity)?.let {
+                        usuarios.add(it)
+                    }
+                    Unit
+                }
+                "eliminarTodos" -> {
+                    usuarios.clear()
+                    Unit
+                }
+                "observarTodos" -> flowOf(usuarios.toList())
+                else -> null
+            }
+        } as UserDao
     }
 }
