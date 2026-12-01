@@ -28,4 +28,10 @@ public class Usuario {
 
     @Column(name = "paciente_id")
     private Long pacienteId;
+
+    @Column(name = "reset_code")
+    private String resetCode;
+
+    @Column(name = "reset_code_expiry")
+    private java.time.LocalDateTime resetCodeExpiry;
 }

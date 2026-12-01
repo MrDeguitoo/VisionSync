@@ -43,6 +43,13 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // 1. Usuarios semilla
+        Usuario administrador = Usuario.builder()
+                .email("admin@visionsync.test")
+                .passwordHash(passwordEncoder.encode("demo1234"))
+                .nombre("Administrador Demo")
+                .rol(Rol.ADMINISTRADOR)
+                .build();
+
         Usuario tecnologo = Usuario.builder()
                 .email("tecnologo@visionsync.test")
                 .passwordHash(passwordEncoder.encode("demo1234"))
@@ -87,7 +94,7 @@ public class DataInitializer implements CommandLineRunner {
                 .pacienteId(paciente1.getId())
                 .build();
 
-        usuarioRepository.saveAll(List.of(tecnologo, medico, pacienteUser));
+        usuarioRepository.saveAll(List.of(administrador, tecnologo, medico, pacienteUser));
 
         // 2. Exámenes de prueba
         var examenes = List.of(
