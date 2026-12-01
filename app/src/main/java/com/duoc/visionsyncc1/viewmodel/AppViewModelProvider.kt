@@ -28,7 +28,30 @@ object AppViewModelProvider {
             RegistroExamenViewModel(visionSyncApp().examenRepository)
         }
         initializer {
-            LoginViewModel(visionSyncApp().authRepository)
+            LoginViewModel(
+                authRepository = visionSyncApp().authRepository,
+                userRepository = visionSyncApp().userRepository
+            )
+        }
+        initializer {
+            CuentaViewModel(
+                authRepository = visionSyncApp().authRepository,
+                userRepository = visionSyncApp().userRepository
+            )
+        }
+        initializer {
+            val prefs = visionSyncApp().getSharedPreferences("visionsync_prefs", android.content.Context.MODE_PRIVATE)
+            val inicial = prefs.getFloat("escala_fuente", AccesibilidadViewModel.ESCALA_POR_DEFECTO)
+            val modoGuardado = if (prefs.contains("modo_oscuro")) prefs.getBoolean("modo_oscuro", false) else null
+            AccesibilidadViewModel(
+                escalaInicial = inicial,
+                modoOscuroInicial = modoGuardado,
+                onGuardarEscala = { prefs.edit().putFloat("escala_fuente", it).apply() },
+                onGuardarModoOscuro = { valor ->
+                    if (valor == null) prefs.edit().remove("modo_oscuro").apply()
+                    else prefs.edit().putBoolean("modo_oscuro", valor).apply()
+                }
+            )
         }
         initializer {
             FhirViewModel(visionSyncApp().fhirRepository)

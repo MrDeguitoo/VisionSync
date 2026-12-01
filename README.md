@@ -85,10 +85,10 @@ El proyecto implementa la arquitectura oficial promovida por Android:
 | **RF1** | Selección de Perfil y Control de Acceso | Diego (A) | ✅ **Listo** | `PerfilScreen` y `LoginScreen` con `LoginViewModel`, validación de campos y `NavHost`. |
 | **RF2** | Registro de Examen con Formulario Validado | Diego (A) | ✅ **Listo** | `RegistroExamenViewModel` con validación de RUT módulo 11, tipos de examen y estados Material 3 (`isError`, `supportingText`). |
 | **RF3** | Carga de Documento Clínico (**Recurso Nativo 1**) | Diego (A) | ✅ **Listo** | Storage Access Framework (`OpenDocument`) sin necesidad de permisos riesgosos en manifest; extracción de nombre legible y permisos persistentes. |
-| **RF4** | Búsqueda y Filtrado de Exámenes | Job (B) | 🔧 **Integrando** | `ExamenesViewModel` combinando flujos con operador `combine` (texto de búsqueda + chips por tipo de examen). |
-| **RF5** | Detalle Clínico, Observaciones y Estados | Job (B) | 🔧 **Integrando** | `DetalleExamenScreen` con actualización de estado (`Pendiente` → `Revisado` → `Autorizado`) y validación de comentarios clínicos obligatorios. |
-| **RF6** | Portal del Paciente y Resumen de Diagnóstico | Sebastián (C) | 🔧 **Integrando** | `PacienteViewModel` consumiendo `observarAutorizados()`, `DashPacienteScreen` con estado vacío amigable y `ResumenExamenScreen`. |
-| **RF7** | Monitor de Red en Tiempo Real (**Recurso Nativo 2**) | Sebastián (C) | 🔧 **Integrando** | `ConnectivityManager` + `NetworkCallback` en `util/ConexionUtil.kt` expuesto con `callbackFlow` y componente visual `EstadoConexion`. |
+| **RF4** | Búsqueda y Filtrado de Exámenes | Job (B) | ✅ **Listo** | `ExamenesViewModel` combinando flujos con operador `combine` (texto de búsqueda + chips por tipo de examen). |
+| **RF5** | Detalle Clínico, Observaciones y Estados | Job (B) | ✅ **Listo** | `DetalleExamenScreen` con actualización de estado (`Pendiente` → `Revisado` → `Autorizado`) y validación de comentarios clínicos obligatorios. |
+| **RF6** | Portal del Paciente y Resumen de Diagnóstico | Sebastián (C) | ✅ **Listo** | `PacienteViewModel` consumiendo `observarAutorizados()`, `DashPacienteScreen` con estado vacío amigable y `ResumenExamenScreen`. |
+| **RF7** | Monitor de Red en Tiempo Real (**Recurso Nativo 2**) | Sebastián (C) | ✅ **Listo** | `ConnectivityManager` + `NetworkCallback` en `util/ConexionUtil.kt` expuesto con `callbackFlow` y componente visual `EstadoConexion`. |
 
 ### Regla de Negocio Crítica (Seguridad de Ficha Clínica)
 Los exámenes en estado **Pendiente** o **Revisado** son de exclusivo uso clínico y **nunca deben mostrarse al paciente**. Esta regla se garantiza en dos capas:
@@ -206,3 +206,101 @@ app/src/main/java/com/duoc/visionsyncc1/
 6. **Verificación de los Recursos Nativos:**
    * *Selector SAF:* En el perfil Tecnólogo, pulsar «Adjuntar Informe» y elegir un archivo PDF/imagen de prueba.
    * *Monitor de Red:* Desplegar la barra superior de Android en el emulador y activar/desactivar el **Modo Avión** para comprobar la reactividad del componente `EstadoConexion`.
+
+
+---
+
+## 10. Mejoras Aplicadas para la Evaluación Final Transversal (EFT / EA3 → EFT)
+
+| Área evaluada | Mejora aplicada y evidencia verificable en el código |
+|---|---|
+| **Contraste y Diseño Visual** | Paleta clínica sobria en **escala azul** (`ui/theme/Color.kt`, `Theme.kt`): en **Modo Día** utiliza tarjetas celestes (`#0277BD`) con **texto blanco puro (`#FFFFFF`, contraste WCAG AA 4.8:1)** y superficies blanco hielo (`#F2F7FC`); en **Modo Noche** utiliza azul marino profundo (`#08121E`) con texto luminoso (`#F0F6FC`, contraste 17.4:1). Selector directo Día/Noche en barra superior. |
+| **Tamaño de Fuente Ajustable** | Barra permanente `BarraAccesibilidadFuente` con controles **`A−`** y **`A+`** (`0.8x` a `1.6x`) gestionada por `AccesibilidadViewModel`, persistida en preferencias y multiplicada sobre `LocalDensity.current.fontScale` para respetar el escalado del sistema sin cortar textos. |
+| **Gestión de Cuenta Completa** | Incorporación de **Inicio de Sesión**, **Registro de Usuarios** (`RegistroUsuarioScreen`), **Recuperación de Contraseña** (`RecuperarContrasenaScreen`) y **Modificación de Perfil / Clave** (`MiPerfilScreen`) desacoplados en `CuentaViewModel` + `AuthRepository` con respaldo offline en Room. |
+| **4 Roles Diferenciados** | Flujos separados con privilegios propios para **Tecnólogo**, **Médico**, **Paciente** (solo accede a exámenes `Autorizado`) y **Administrador** (gestión de usuarios, catálogo, datos sintéticos y auditoría). |
+| **POO, Informes y Excepciones** | Jerarquía sellada `sealed class Informe` (`model/Informe.kt`) con 6 subclases y método polimórfico `resumenAccesible()`, más jerarquía `sealed class AppException` (`exception/AppException.kt`) con mapeo centralizado `Throwable.aAppException()`. |
+| **Notificaciones Nativas (Recurso Nativo 3)** | `NotificationHelper` + permiso en tiempo de ejecución `POST_NOTIFICATIONS`: notifica sincronizaciones y resultados autorizados con `PendingIntent` directo al detalle del examen. |
+| **Animaciones Funcionales** | Transiciones suaves `fadeIn`/`fadeOut` en `NavHost`, `animateContentSize()` en barra accesible y `AnimatedVisibility` en banners de validación y retroalimentación. |
+
+---
+
+## 11. Roles, Usuarios Ficticios de Prueba y Tipos de Informe
+
+> Todos los usuarios, RUT, pacientes, diagnósticos y documentos del proyecto son **100 % sintéticos/ficticios**.
+
+### Usuarios de prueba (funcionan con Backend activo y también en Modo Offline)
+
+| Rol | Email | Contraseña | Privilegios principales |
+|---|---|---|---|
+| **Tecnólogo** | `tecnologo@visionsync.test` | `demo1234` | Registrar exámenes, adjuntar PDF/imágenes (SAF), gestionar pacientes y consultar pacientes FHIR. |
+| **Médico** | `medico@visionsync.test` | `demo1234` | Buscar y filtrar historial clínico, revisar informes estructurados/adjuntos, registrar observaciones y autorizar exámenes notificando al paciente. |
+| **Paciente** | `paciente@visionsync.test` | `demo1234` | Consultar exclusivamente sus exámenes en estado **Autorizado** y abrir el resumen accesible e informe adjunto con zoom. |
+| **Administrador** | `admin@visionsync.test` | `demo1234` | Panel de métricas globales, CRUD de usuarios, catálogo de sucursales/profesionales, generador de datos de prueba y auditoría. |
+
+*(También se mantienen habilitados los usuarios locales `jduarte@gmail.com`, `mgarcia@gmail.com`, `pperez@gmail.com` y `admin@visionsync.cl` con clave `123456`).*
+
+### Tipos de informe oftalmológico soportados (`Informe.kt` y Backend)
+1. **Agudeza visual** (`od`, `oi`)
+2. **Tonometría** (`pioOd`, `pioOi` en mmHg)
+3. **Campimetría** (`md`, `psd` en dB)
+4. **Topografía corneal** (`k1`, `k2` en dioptrías)
+5. **Retinografía** (`descripcion` de hallazgos de fondo de ojo)
+6. **Informe clínico general** (`texto` libre estructurado)
+
+---
+
+## 12. Microservicio Propio (Spring Boot), Swagger y API Externa
+
+### Ejecución del Backend y Swagger/OpenAPI
+```powershell
+cd backend
+.\levantar-backend.bat
+# o bien: .\mvnw.cmd spring-boot:run
+```
+- **URL Base API propia:** `http://localhost:8080/api/` (`http://10.0.2.2:8080/api/` desde emulador; configurable con `-PbaseUrl=http://<IP_LAN>:8080/api/` para teléfono físico).
+- **Swagger UI operativo:** `http://localhost:8080/swagger-ui.html` (`http://localhost:8080/api-docs`).
+
+### Principales Endpoints Propios (`VisionSyncApi`)
+- **Autenticación y Perfil:** `POST /api/auth/login`, `POST /api/auth/registro`, `POST /api/auth/recuperar`, `POST /api/auth/restablecer`, `GET /api/usuarios/me`, `PUT /api/usuarios/me`, `PUT /api/usuarios/me/password`.
+- **Exámenes, Historial y Documentos:** `GET /api/examenes`, `GET /api/examenes/{id}`, `POST /api/examenes`, `PUT /api/examenes/{id}`, `DELETE /api/examenes/{id}`, `GET /api/examenes/historial`, `POST /api/examenes/{id}/documento`, `GET /api/documentos/{id}/archivo`.
+- **Catálogo, Pacientes y Administración:** `GET /api/tipos-informe`, `GET /api/pacientes`, `GET /api/usuarios`, `POST /api/usuarios`, `PUT /api/usuarios/{id}`, `DELETE /api/usuarios/{id}`.
+
+### API Pública Externa (`FhirApi`)
+- **HAPI FHIR R4 Pública:** `GET https://hapi.fhir.org/baseR4/Patient?_count=10&_format=json` consumida vía Retrofit en `FhirRepository` y mostrada en `FhirPacientesScreen`, desacoplada de la base de datos clínica propia.
+
+---
+
+## 13. Accesibilidad Visual (TalkBack, Fuente y Contraste)
+
+- **TalkBack y semántica:** encabezados marcados con `semantics { heading() }`, tarjetas agrupadas con `mergeDescendants` / `clearAndSetSemantics`, campos validados con `semantics { error(...) }` e íconos acompañados de texto explícito (nunca se depende únicamente del color).
+- **Regiones vivas (`liveRegion`):** cambios de conexión (`EstadoConexion`), porcentaje de escala de texto y alertas de error/éxito se anuncian automáticamente (`LiveRegionMode.Polite` / `Assertive`).
+- ** Escalado tipográfico (`sp`) y controles `A−` / `A+`:** todos los estilos tipográficos parten desde 12–18 `sp` y escalan dinámicamente entre `80 %` y `160 %` sin truncar contenido.
+- **Visores con ampliación:** imágenes médicas con pellizco/doble toque (`Telephoto ZoomableImage`) y documentos PDF renderizados con `PdfRenderer`.
+
+---
+
+## 14. Pruebas Automatizadas y Cobertura (Kover ≥ 80 %)
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+.\gradlew.bat --stop
+.\gradlew.bat testDebugUnitTest koverVerifyDebug koverHtmlReportDebug
+```
+- **Pruebas unitarias (`app/src/test`):** 56 tests con JUnit4, MockK y `kotlinx-coroutines-test` sobre `viewmodel` y `repository` (login online/offline, registro/recuperación/perfil, escala de fuente y tema, sincronización offline Room `PENDIENTE → SINCRONIZADO / ERROR`, notificaciones, API externa FHIR, administración, polimorfismo `Informe` y `AppException`).
+- **Cobertura verificada:** **> 83 %** de líneas en `viewmodel` + `repository` (regla `minBound(80)` activa en `app/build.gradle.kts`). Reporte HTML en `app/build/reports/kover/htmlDebug/index.html`.
+- **Pruebas funcionales Compose UI (`app/src/androidTest`):** `FlujosCriticosUiTest` y `RegistroExamenScreenTest` ejecutables con `.\gradlew.bat connectedDebugAndroidTest`.
+- **Pruebas Backend:** `cd backend; .\mvnw.cmd test` (`ExamenServiceTest`, 6 pruebas en verde).
+
+---
+
+## 15. Instalación y Firma Digital de la APK Release
+
+- **APK lista para instalar en teléfono Android físico:** [`releases/VisionSync-1.0.0-release.apk`](releases/VisionSync-1.0.0-release.apk) (`versionName = "1.0.0"`, `versionCode = 2`).
+- **Guía rápida para compañeros y evaluación:** ver [`docs/PROBAR_APP.md`](docs/PROBAR_APP.md) y [`docs/GUIA_DEFENSA_15_MIN.md`](docs/GUIA_DEFENSA_15_MIN.md).
+- **Ubicación del almacén de claves (`.jks`):** la llave privada `visionsync-release.jks` y `keystore.properties` **no se publican en el repositorio** por seguridad (están protegidas en `.gitignore`) y son resguardadas de forma privada fuera del repositorio por el equipo responsable. En la raíz se incluye `keystore.properties.example` y soporte por variables de entorno (`KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`).
+- **Comandos de generación y verificación de firma:**
+  ```powershell
+  .\gradlew.bat assembleRelease
+  apksigner verify --verbose app\build\outputs\apk\release\app-release.apk
+  adb install -r app\build\outputs\apk\release\app-release.apk
+  ```

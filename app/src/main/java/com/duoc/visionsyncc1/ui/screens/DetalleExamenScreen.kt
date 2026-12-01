@@ -1,13 +1,37 @@
 package com.duoc.visionsyncc1.ui.screens
 
-import androidx.compose.foundation.layout.*
+import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,20 +40,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.net.Uri
-import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.duoc.visionsyncc1.model.ExamenEntity
+import androidx.navigation.NavController
+import com.duoc.visionsyncc1.model.Informe
 import com.duoc.visionsyncc1.navigation.Rutas
 import com.duoc.visionsyncc1.ui.components.EstadoConexion
+import com.duoc.visionsyncc1.util.NotificationHelper
 import com.duoc.visionsyncc1.viewmodel.AppViewModelProvider
 import com.duoc.visionsyncc1.viewmodel.ExamenesViewModel
 
@@ -39,11 +65,12 @@ fun DetalleExamenScreen(
     examenId: Int,
     onVolver: () -> Unit,
     onExamenAutorizado: () -> Unit,
+    navController: NavController? = null,
     viewModel: ExamenesViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val examenes by viewModel.examenesFiltrados.collectAsState()
     val examen = examenes.find { it.id == examenId }
-    val navController = rememberNavController()
+    val context = LocalContext.current
 
     var observaciones by remember { mutableStateOf("") }
     var mostrarError by remember { mutableStateOf(false) }
@@ -75,7 +102,14 @@ fun DetalleExamenScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
             } else {
-                val e = examen!!
+                val e = examen
+                val informePolimorfico = remember(e.tipoInforme, e.datosInforme) {
+                    if (e.tipoInforme.isNotBlank() || e.datosInforme.isNotBlank()) {
+                        runCatching {
+                            Informe.parsear(e.tipoInforme.ifBlank { e.tipoExamen }, e.datosInforme)
+                        }.getOrNull()
+                    } else null
+                }
 
                 Column(
                     modifier = Modifier
@@ -83,30 +117,35 @@ fun DetalleExamenScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Información del examen
+                    // Tarjeta celeste con texto blanco puro de alto contraste
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = e.tipoExamen,
                                 modifier = Modifier.semantics { heading() },
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
-                            Divider()
-                            InfoRow("Paciente", e.pacienteNombre)
-                            InfoRow("RUT", e.pacienteRut)
-                            InfoRow("Fecha", e.fecha)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f))
+                            InfoRowCeleste("Paciente", e.pacienteNombre)
+                            InfoRowCeleste("RUT", e.pacienteRut)
+                            InfoRowCeleste("Fecha", e.fecha)
+                            if (e.profesional.isNotBlank()) InfoRowCeleste("Profesional", e.profesional)
+                            if (e.sucursal.isNotBlank()) InfoRowCeleste("Sucursal", e.sucursal)
                             e.archivoUri?.let { uri ->
                                 val esPdf = uri.lowercase().endsWith(".pdf")
-                                val esImagen = uri.lowercase().matches(Regex(".*\\.(jpg|jpeg|png|bmp|webp)$"))
-                                val descripcion = e.descripcionAccesible.ifBlank { "${e.tipoExamen}, ${if (esPdf) "informe PDF" else "imagen médica"}" }
+                                val descripcion = e.descripcionAccesible.ifBlank {
+                                    "${e.tipoExamen}, ${if (esPdf) "informe PDF" else "imagen médica"}"
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -115,33 +154,60 @@ fun DetalleExamenScreen(
                                     Text(
                                         text = "Archivo adjunto:",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Disponible",
+                                            text = if (esPdf) "PDF disponible" else "Imagen disponible",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                         IconButton(
                                             onClick = {
                                                 val ruta = if (esPdf) Rutas.VISOR_PDF else Rutas.VISOR_IMAGEN
-                                                navController.navigate("$ruta?archivoUri=${Uri.encode(uri)}&descripcion=${Uri.encode(descripcion)}")
+                                                navController?.navigate(
+                                                    "$ruta?archivoUri=${Uri.encode(uri)}&descripcion=${Uri.encode(descripcion)}"
+                                                )
                                             },
-                                            modifier = Modifier.semantics { contentDescription = if (esPdf) "Ver informe PDF" else "Ver imagen médica" }
+                                            modifier = Modifier.semantics {
+                                                contentDescription = if (esPdf) "Ver informe PDF" else "Ver imagen médica con zoom"
+                                            }
                                         ) {
                                             Icon(
                                                 imageVector = if (esPdf) Icons.Default.PictureAsPdf else Icons.Default.Image,
-                                                contentDescription = null
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                         }
                                     }
                                 }
-                            } ?: InfoRow("Archivo adjunto", "Sin archivo")
-                            InfoRow("Estado actual", e.estado)
+                            } ?: InfoRowCeleste("Archivo adjunto", "Sin archivo")
+                            InfoRowCeleste("Estado actual", e.estado)
+                        }
+                    }
+
+                    // Informe estructurado polimórfico (POO)
+                    if (informePolimorfico != null) {
+                        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "Informe Clínico (${informePolimorfico.tipo})",
+                                    modifier = Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = informePolimorfico.resumenAccesible(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.testTag("txt_resumen_informe")
+                                )
+                            }
                         }
                     }
 
@@ -168,16 +234,17 @@ fun DetalleExamenScreen(
                                 label = { Text("Escribe tus observaciones...") },
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .testTag("input_observaciones_detalle")
                                     .semantics {
                                         if (mostrarError) error("Las observaciones no pueden estar vacías.")
                                     },
-                                minLines = 4,
+                                minLines = 3,
                                 maxLines = 6,
                                 singleLine = false,
                                 isError = mostrarError
                             )
 
-                            if (mostrarError) {
+                            AnimatedVisibility(visible = mostrarError) {
                                 Text(
                                     text = "Las observaciones no pueden estar vacías.",
                                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
@@ -188,23 +255,31 @@ fun DetalleExamenScreen(
                         }
                     }
 
-                    // Botón Autorizar
                     if (e.estado != "Autorizado") {
                         Button(
                             onClick = {
                                 if (observaciones.trim().isEmpty()) {
                                     mostrarError = true
                                 } else {
+                                    runCatching {
+                                        NotificationHelper(context).notificarCambioEstadoExamen(
+                                            examenId = e.id,
+                                            nuevoEstado = "Autorizado (${e.tipoExamen})",
+                                            titulo = "Resultado disponible · ${e.pacienteNombre}"
+                                        )
+                                    }
                                     viewModel.autorizarExamen(e, observaciones, onExamenAutorizado)
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp)
+                                .testTag("btn_autorizar_examen"),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                                containerColor = MaterialTheme.colorScheme.primary
                             )
                         ) {
-                            Text("Autorizar Examen", style = MaterialTheme.typography.titleMedium)
+                            Text("Autorizar y Notificar Resultado", style = MaterialTheme.typography.titleMedium)
                         }
                     } else {
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -225,6 +300,21 @@ fun DetalleExamenScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            NotificationHelper(context).notificarCambioEstadoExamen(
+                                                examenId = e.id,
+                                                nuevoEstado = "Autorizado (${e.tipoExamen})",
+                                                titulo = "Resultado disponible · ${e.pacienteNombre}"
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.NotificationsActive, contentDescription = null)
+                                    Text(" Reenviar alerta al paciente", modifier = Modifier.padding(start = 6.dp))
+                                }
                             }
                         }
                     }
@@ -235,7 +325,7 @@ fun DetalleExamenScreen(
 }
 
 @Composable
-private fun InfoRow(label: String, value: String) {
+private fun InfoRowCeleste(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -245,16 +335,14 @@ private fun InfoRow(label: String, value: String) {
         Text(
             text = "$label:",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.92f)
         )
-        // weight(1f): el valor usa el espacio restante y baja de línea
-        // en vez de aplastarse cuando la fuente está ampliada.
         Text(
             text = value,
             modifier = Modifier.weight(1f),
-            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            textAlign = TextAlign.End,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 }

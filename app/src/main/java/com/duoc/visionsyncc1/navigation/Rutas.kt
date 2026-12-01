@@ -3,6 +3,9 @@ package com.duoc.visionsyncc1.navigation
 object Rutas {
     const val PERFIL = "perfil"
     const val LOGIN = "login"
+    const val REGISTRO_USUARIO = "registro_usuario"
+    const val RECUPERAR_CONTRASENA = "recuperar_contrasena"
+    const val MI_PERFIL = "mi_perfil"
     const val DASH_TECNOLOGO = "dash_tecnologo"
     const val REGISTRO_EXAMEN = "registro_examen"
     const val CONFIRMACION = "confirmacion"

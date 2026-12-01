@@ -2,9 +2,12 @@ package com.duoc.visionsyncc1.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.duoc.visionsyncc1.exception.AppException
+import com.duoc.visionsyncc1.exception.aAppException
 import com.duoc.visionsyncc1.model.UserEntity
 import com.duoc.visionsyncc1.repository.AuthRepository
 import com.duoc.visionsyncc1.repository.LoginResult
+import com.duoc.visionsyncc1.repository.UserRepository
 import com.duoc.visionsyncc1.repository.toUserEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +26,8 @@ data class LoginUiState(
 )
 
 class LoginViewModel(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository? = null
 ) : ViewModel() {
 
     private val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
@@ -86,6 +90,17 @@ class LoginViewModel(
                     )
                 }
             }.onFailure { e ->
+                val appEx = e.aAppException()
+                if (appEx is AppException.SinConexion && userRepository != null) {
+                    val emailNormalizado = estadoActual.email.trim().lowercase()
+                    val local = userRepository.obtenerPorEmail(emailNormalizado)
+                    if (local != null && userRepository.verificarContrasena(estadoActual.contrasena, local.passwordHash)) {
+                        _uiState.update {
+                            it.copy(loginExitoso = true, usuario = local, errorGeneral = null)
+                        }
+                        return@launch
+                    }
+                }
                 _uiState.update {
                     it.copy(
                         errorGeneral = "Error de conexión: ${e.message}",

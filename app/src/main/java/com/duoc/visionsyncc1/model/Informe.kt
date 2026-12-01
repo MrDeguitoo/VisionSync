@@ -9,7 +9,9 @@ import kotlinx.serialization.json.Json
  * Cada tipo de informe implementa resumenAccesible() para accesibilidad (TalkBack).
  */
 @Serializable
-sealed class Informe(val tipo: String) {
+sealed class Informe {
+    abstract val tipo: String
+
     /** Método polimórfico: cada subclase describe su contenido para TalkBack */
     abstract fun resumenAccesible(): String
 
@@ -18,7 +20,8 @@ sealed class Informe(val tipo: String) {
     data class AgudezaVisual(
         val od: String,
         val oi: String
-    ) : Informe("Agudeza visual") {
+    ) : Informe() {
+        override val tipo: String get() = "Agudeza visual"
         override fun resumenAccesible() = "Agudeza visual: ojo derecho $od, ojo izquierdo $oi."
     }
 
@@ -27,7 +30,8 @@ sealed class Informe(val tipo: String) {
     data class Tonometria(
         val pioOd: Int,
         val pioOi: Int
-    ) : Informe("Tonometría") {
+    ) : Informe() {
+        override val tipo: String get() = "Tonometría"
         override fun resumenAccesible() = "Presión intraocular: ojo derecho $pioOd, ojo izquierdo $pioOi milímetros de mercurio."
     }
 
@@ -36,7 +40,8 @@ sealed class Informe(val tipo: String) {
     data class Campimetria(
         val md: Double,
         val psd: Double
-    ) : Informe("Campimetría") {
+    ) : Informe() {
+        override val tipo: String get() = "Campimetría"
         override fun resumenAccesible() = "Campimetría: desviación media $md decibeles, desviación patrón $psd decibeles."
     }
 
@@ -45,7 +50,8 @@ sealed class Informe(val tipo: String) {
     data class Topografia(
         val k1: Double,
         val k2: Double
-    ) : Informe("Topografía corneal") {
+    ) : Informe() {
+        override val tipo: String get() = "Topografía corneal"
         override fun resumenAccesible() = "Topografía corneal: curvatura principal $k1 dioptrías, curvatura secundaria $k2 dioptrías."
     }
 
@@ -53,7 +59,8 @@ sealed class Informe(val tipo: String) {
     @Serializable
     data class Retinografia(
         val descripcion: String
-    ) : Informe("Retinografía") {
+    ) : Informe() {
+        override val tipo: String get() = "Retinografía"
         override fun resumenAccesible() = "Retinografía: $descripcion."
     }
 
@@ -61,7 +68,8 @@ sealed class Informe(val tipo: String) {
     @Serializable
     data class ClinicoGeneral(
         val texto: String
-    ) : Informe("Informe clínico general") {
+    ) : Informe() {
+        override val tipo: String get() = "Informe clínico general"
         override fun resumenAccesible() = "Informe clínico general: $texto."
     }
 
@@ -79,7 +87,7 @@ sealed class Informe(val tipo: String) {
             "Topografía corneal" -> json.decodeFromString(Topografia.serializer(), datosInforme)
             "Retinografía" -> json.decodeFromString(Retinografia.serializer(), datosInforme)
             "Informe clínico general" -> json.decodeFromString(ClinicoGeneral.serializer(), datosInforme)
-            else -> ClinicoGeneral(datosInforme) // Fallback
+            else -> ClinicoGeneral(datosInforme)
         }
     }
 }

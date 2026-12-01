@@ -117,36 +117,79 @@ class VisionSyncApp : Application() {
     private suspend fun poblarUsuariosPrueba() {
         val count = database.userDao().contarUsuarios()
         if (count == 0) {
-            val passwordHash = "123456" // En producción usar hash real (BCrypt)
-
             val usuariosPrueba = listOf(
-                UserEntity(
-                    email = "jduarte@gmail.com",
-                    passwordHash = passwordHash,
-                    nombre = "José Duarte",
-                    rol = "TECNOLOGO"
+                // Usuarios alineados con el backend Spring Boot (contraseña: demo1234)
+                UserEntity(email = "tecnologo@visionsync.test", passwordHash = "demo1234", nombre = "Tecnólogo Médico Demo", rol = "TECNOLOGO"),
+                UserEntity(email = "medico@visionsync.test", passwordHash = "demo1234", nombre = "Dr. Médico Oftalmólogo Demo", rol = "MEDICO"),
+                UserEntity(email = "paciente@visionsync.test", passwordHash = "demo1234", nombre = "Paciente Ficticio Uno", rol = "PACIENTE"),
+                UserEntity(email = "admin@visionsync.test", passwordHash = "demo1234", nombre = "Administrador Demo", rol = "ADMINISTRADOR"),
+                // Usuarios locales históricos (contraseña: 123456)
+                UserEntity(email = "jduarte@gmail.com", passwordHash = "123456", nombre = "José Duarte", rol = "TECNOLOGO"),
+                UserEntity(email = "mgarcia@gmail.com", passwordHash = "123456", nombre = "María García", rol = "MEDICO"),
+                UserEntity(email = "pperez@gmail.com", passwordHash = "123456", nombre = "Pedro Pérez", rol = "PACIENTE"),
+                UserEntity(email = "admin@visionsync.cl", passwordHash = "123456", nombre = "Administrador", rol = "ADMINISTRADOR")
+            )
+            usuariosPrueba.forEach { database.userDao().insertar(it) }
+        }
+
+        if (database.examenDao().contarTotal() == 0) {
+            val examenesDemo = listOf(
+                com.duoc.visionsyncc1.model.ExamenEntity(
+                    pacienteNombre = "Paciente Ficticio Uno",
+                    pacienteRut = "11111111-1",
+                    tipoExamen = "Agudeza visual",
+                    ojo = "Ambos",
+                    profesional = "Dr. Médico Oftalmólogo Demo",
+                    sucursal = "Sede Central",
+                    fecha = "2026-11-28 10:30",
+                    archivoUri = null,
+                    descripcionAccesible = "Informe sintético de agudeza visual",
+                    observaciones = "Agudeza visual conservada con corrección óptica.",
+                    estado = "Autorizado",
+                    ojoEvaluado = "AMBOS",
+                    estadoExtendido = "ENTREGADO",
+                    tipoInforme = "Agudeza visual",
+                    datosInforme = """{"od":"20/20","oi":"20/25"}""",
+                    syncState = "SINCRONIZADO"
                 ),
-                UserEntity(
-                    email = "mgarcia@gmail.com",
-                    passwordHash = passwordHash,
-                    nombre = "María García",
-                    rol = "MEDICO"
+                com.duoc.visionsyncc1.model.ExamenEntity(
+                    pacienteNombre = "Paciente Ficticio Uno",
+                    pacienteRut = "11111111-1",
+                    tipoExamen = "Tonometría",
+                    ojo = "Ambos",
+                    profesional = "Tecnólogo Médico Demo",
+                    sucursal = "Sede Central",
+                    fecha = "2026-11-29 14:15",
+                    archivoUri = null,
+                    descripcionAccesible = "Medición simulada de presión intraocular",
+                    observaciones = "Presión intraocular dentro de rangos normales.",
+                    estado = "Autorizado",
+                    ojoEvaluado = "AMBOS",
+                    estadoExtendido = "VALIDADO",
+                    tipoInforme = "Tonometría",
+                    datosInforme = """{"pioOd":14,"pioOi":15}""",
+                    syncState = "SINCRONIZADO"
                 ),
-                UserEntity(
-                    email = "pperez@gmail.com",
-                    passwordHash = passwordHash,
-                    nombre = "Pedro Pérez",
-                    rol = "PACIENTE"
-                ),
-                UserEntity(
-                    email = "admin@visionsync.cl",
-                    passwordHash = passwordHash,
-                    nombre = "Administrador",
-                    rol = "ADMINISTRADOR"
+                com.duoc.visionsyncc1.model.ExamenEntity(
+                    pacienteNombre = "Paciente Ficticio Dos",
+                    pacienteRut = "22222222-2",
+                    tipoExamen = "Campimetría",
+                    ojo = "Derecho",
+                    profesional = "Tecnólogo Médico Demo",
+                    sucursal = "Sucursal Providencia",
+                    fecha = "2026-11-30 09:00",
+                    archivoUri = null,
+                    descripcionAccesible = "Campo visual automatizado ojo derecho",
+                    observaciones = "Pendiente de validación médica.",
+                    estado = "Pendiente",
+                    ojoEvaluado = "OD",
+                    estadoExtendido = "PENDIENTE_VALIDACION",
+                    tipoInforme = "Campimetría",
+                    datosInforme = """{"md":-1.4,"psd":1.8}""",
+                    syncState = "SINCRONIZADO"
                 )
             )
-
-            usuariosPrueba.forEach { database.userDao().insertar(it) }
+            database.examenDao().insertarTodos(examenesDemo)
         }
     }
 }
