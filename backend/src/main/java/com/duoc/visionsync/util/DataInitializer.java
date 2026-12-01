@@ -1,9 +1,9 @@
 package com.duoc.visionsync.util;
 
 import com.duoc.visionsync.model.entity.*;
-import com.duoc.visionsync.model.enum.EstadoExamen;
-import com.duoc.visionsync.model.enum.Ojo;
-import com.duoc.visionsync.model.enum.Rol;
+import com.duoc.visionsync.model.enums.EstadoExamen;
+import com.duoc.visionsync.model.enums.Ojo;
+import com.duoc.visionsync.model.enums.Rol;
 import com.duoc.visionsync.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

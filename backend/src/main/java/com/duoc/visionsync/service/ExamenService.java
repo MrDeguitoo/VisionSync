@@ -3,7 +3,7 @@ package com.duoc.visionsync.service;
 import com.duoc.visionsync.model.dto.ExamenDto;
 import com.duoc.visionsync.model.entity.Examen;
 import com.duoc.visionsync.model.entity.Paciente;
-import com.duoc.visionsync.model.enum.EstadoExamen;
+import com.duoc.visionsync.model.enums.EstadoExamen;
 import com.duoc.visionsync.repository.ExamenRepository;
 import com.duoc.visionsync.repository.PacienteRepository;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +52,7 @@ public class ExamenService {
         Examen examen = Examen.builder()
                 .paciente(paciente)
                 .tipo(request.getTipo())
-                .ojo(request.getOjo() != null ? com.duoc.visionsync.model.enum.Ojo.valueOf(request.getOjo()) : null)
+                .ojo(request.getOjo() != null ? com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()) : null)
                 .profesional(request.getProfesional())
                 .sucursal(request.getSucursal())
                 .fechaHora(request.getFechaHora() != null ? request.getFechaHora() : LocalDateTime.now())
@@ -78,7 +78,7 @@ public class ExamenService {
                 examen.setPaciente(paciente);
             }
             if (request.getTipo() != null) examen.setTipo(request.getTipo());
-            if (request.getOjo() != null) examen.setOjo(com.duoc.visionsync.model.enum.Ojo.valueOf(request.getOjo()));
+            if (request.getOjo() != null) examen.setOjo(com.duoc.visionsync.model.enums.Ojo.valueOf(request.getOjo()));
             if (request.getProfesional() != null) examen.setProfesional(request.getProfesional());
             if (request.getSucursal() != null) examen.setSucursal(request.getSucursal());
             if (request.getFechaHora() != null) examen.setFechaHora(request.getFechaHora());

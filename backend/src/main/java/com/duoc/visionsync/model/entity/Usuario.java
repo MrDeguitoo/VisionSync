@@ -1,6 +1,6 @@
 package com.duoc.visionsync.model.entity;
 
-import com.duoc.visionsync.model.enum.Rol;
+import com.duoc.visionsync.model.enums.Rol;
 import jakarta.persistence.*;
 import lombok.*;
 
